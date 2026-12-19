@@ -41,7 +41,10 @@ button{cursor:pointer}
     <p class="eyebrow">2026–27 bowl season</p>
     <h1>MacAdams Bowl Pick'em</h1>
   </div>
+  <div style="display:flex;gap:8px">
+  <button type="button" class="iconbtn" id="search-btn" aria-label="Search for a school, bowl or person"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button>
   <button type="button" class="iconbtn" id="menu-btn" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
 </header>
 <p class="note" id="note" hidden></p>
 
@@ -143,7 +146,6 @@ button{cursor:pointer}
 </style>
 <section class="view" id="v-games" aria-label="Games" hidden>
   <div class="gtop">
-    <input type="search" id="find" placeholder="Find a team or bowl" aria-label="Find a team or bowl" autocomplete="off">
     <div class="filters" role="group" aria-label="Show games">
       <button type="button" data-f="today" data-l="Today" aria-pressed="false">Today</button>
       <button type="button" data-f="open" data-l="Upcoming" aria-pressed="false">Upcoming</button>
@@ -190,7 +192,7 @@ button{cursor:pointer}
 #fpick .row{display:flex;gap:8px}
 </style>
 <style>
-#person{position:fixed;inset:0;background:var(--bg);z-index:7;overflow:auto}
+#person{position:fixed;inset:0;background:var(--bg);z-index:8;overflow:auto}
 #person[hidden]{display:none}
 #person .wrap{max-width:640px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:10px}
 #person .ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:4px 0}
@@ -213,6 +215,22 @@ button{cursor:pointer}
     <p class="psum" id="p-sum"></p>
     <div class="prow"><button type="button" class="big" id="p-follow">Follow</button><button type="button" class="big" id="p-edit" hidden>Edit picks</button></div>
     <div id="p-list"></div>
+  </div>
+</div>
+<style>
+#search{position:fixed;inset:0;background:var(--bg);z-index:7;overflow:auto}
+#search[hidden]{display:none}
+#search .wrap{max-width:640px;margin:0 auto;padding:12px 16px 24px;display:flex;flex-direction:column;gap:10px}
+#search .stop{display:flex;gap:8px;align-items:center;position:sticky;top:0;background:var(--bg);padding:4px 0;z-index:1}
+#s-q{flex:1;min-width:0;min-height:44px;border-radius:99px;border:2px solid var(--accent);background:var(--card);padding:0 16px;font-size:1.05rem}
+#s-res{display:flex;flex-direction:column;gap:6px}
+.sperson{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-weight:600}
+.sperson span{color:var(--muted);font-weight:500;font-size:.85rem}
+</style>
+<div id="search" hidden>
+  <div class="wrap" role="dialog" aria-label="Search">
+    <div class="stop"><input type="search" id="s-q" placeholder="School, bowl or person" aria-label="School, bowl or person" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="edit" id="s-close">Close</button></div>
+    <div id="s-res"></div>
   </div>
 </div>
 <div id="fpick" hidden>
@@ -698,6 +716,34 @@ function renderGames(PL, s) {
   }
 }
 
+// Search popup: schools, bowls and people.
+const SYN = { pitt: "pittsburgh", bama: "alabama", uga: "georgia", nd: "notre dame", "app state": "appalachian state", "miami ohio": "miami (oh)", "ole miss": "ole miss", ndsu: "north dakota state", "la tech": "louisiana tech", fau: "florida atlantic", jmu: "james madison", "penn st": "penn state", championship: "national championship", natty: "national championship" };
+let searching = false;
+function drawSearch() {
+  const box = $("s-res");
+  box.replaceChildren();
+  const raw = $("s-q").value.trim().toLowerCase(), s = lastS;
+  if (!raw || !s) { box.append(el("p", "lead-in", "Type a school, a bowl or a person's name. Try “BYU” or “Rose”.")); return; }
+  const q = SYN[raw] || raw, PL = players();
+  const people = s.rows.filter(o => o.name.toLowerCase().includes(raw));
+  const games = GAMES.filter(x => (x.po ? cands(x.g, E).concat(x.g.name, "playoff", x.g.rd) : [x.g[3], x.g[4], x.g[2], "bowl"]).some(n => n.toLowerCase().includes(q)));
+  for (const o of people) {
+    const b = el("button", "sperson", o.name);
+    b.type = "button";
+    b.append(el("span", null, (o.tied > 1 ? "Tied " : "") + ord(o.rank) + " · " + o.total + " pts · see picks ›"));
+    b.addEventListener("click", () => openPerson(o.p.id));
+    box.append(b);
+  }
+  if (!people.length && !games.length) { box.append(el("p", "lead-in", "Nothing matches “" + raw.slice(0, 30) + "”. Check the spelling, or try the bowl's name.")); return; }
+  let date = "";
+  for (const x of games) {
+    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date)); }
+    box.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
+  }
+}
+function openSearch() { searching = true; $("search").hidden = false; drawSearch(); $("s-q").focus(); }
+function closeSearch() { searching = false; $("search").hidden = true; }
+
 // One person's picks, game by game.
 let personId = "";
 function drawPerson() {
@@ -750,6 +796,7 @@ function render() {
   renderStandings(s);
   renderGames(PL, s);
   if (personId) drawPerson();
+  if (searching) drawSearch();
 }
 
 // ---------- Entering a result ----------
@@ -969,16 +1016,17 @@ $("sheet-form").addEventListener("submit", ev => {
 $("sheet-clear").addEventListener("click", () => { if (canEdit && open) { const id = open; write(() => store.delResult(id), closeSheet, sheetError, $("sheet-save")); } });
 $("sheet-cancel").addEventListener("click", closeSheet);
 $("sheet").addEventListener("click", ev => { if (ev.target === $("sheet")) closeSheet(); });
-addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (personId) closePerson(); else if (!$("fpick").hidden) closeFollow(); else if (!$("menu").hidden) closeMenu(); } });
+addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (personId) closePerson(); else if (searching) closeSearch(); else if (!$("fpick").hidden) closeFollow(); else if (!$("menu").hidden) closeMenu(); } });
 
 document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
   filter = b.dataset.f;
-  find = ""; $("find").value = "";
   render();
   $("scroll").scrollTop = 0;
 }));
-$("find").addEventListener("input", ev => { find = ev.target.value; if (lastS) renderGames(players(), lastS); });
 $("p-close").addEventListener("click", closePerson);
+$("search-btn").addEventListener("click", openSearch);
+$("s-close").addEventListener("click", closeSearch);
+$("s-q").addEventListener("input", drawSearch);
 $("p-follow").addEventListener("click", () => {
   if (!personId) return;
   follows = follows.includes(personId) ? follows.filter(x => x !== personId) : follows.concat(personId);
