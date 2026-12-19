@@ -101,7 +101,7 @@ button{cursor:pointer}
 </section>
 
 <style>
-.gtop{position:sticky;top:0;background:var(--bg);padding:2px 0 8px;margin-bottom:8px;border-bottom:1px solid var(--line);z-index:2;display:flex;flex-direction:column;gap:6px}
+.gtop{position:sticky;top:0;background:var(--bg);padding:10px 0 8px;margin-bottom:8px;border-bottom:1px solid var(--line);z-index:2;display:flex;flex-direction:column;gap:6px}
 #find{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;width:100%}
 .filters{display:flex;gap:6px}
 .filters button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 4px;font-size:.84rem;min-height:36px;white-space:nowrap}
@@ -588,6 +588,19 @@ let filter = "";           // "" = pick a sensible default
 let find = "";             // unused: search lives in the header popup
 let kind = "";             // "" both, "bowl" or "po"
 let view = "standings";
+// Where the person was (tab, filters, day), kept on this device so a refresh comes back to it.
+let wantDate = "";
+function saveUI() { try { localStorage.setItem("pickem.ui", JSON.stringify({ view, filter, kind, date: view === "games" ? activeDate : "", at: Date.now() })); } catch (e) {} }
+function loadUI() {
+  try {
+    const u = JSON.parse(localStorage.getItem("pickem.ui") || "null");
+    if (!u || typeof u !== "object") return "";
+    if (["", "today", "open", "final", "all"].includes(u.filter)) filter = u.filter;
+    if (["", "bowl", "po"].includes(u.kind)) kind = u.kind;
+    if (typeof u.date === "string" && Date.now() - u.at < 12 * 3600 * 1000) wantDate = u.date; // the day only if it was recent
+    return typeof u.view === "string" ? u.view : "";
+  } catch (e) { return ""; }
+}
 let open = null;              // id of the game being edited
 let draft = {};
 let ed = null;                // the entry being added or edited
@@ -891,7 +904,7 @@ function renderGames(PL, s) {
       b.setAttribute("aria-label", "Jump to " + d.date);
       b.addEventListener("click", () => {
         const sc = $("scroll"), top = document.querySelector(".gtop");
-        activeDate = d.date; markDate(false);
+        activeDate = d.date; markDate(false); saveUI();
         spyHold = Date.now() + 900;
         sc.scrollTo({ top: Math.max(0, hd.offsetTop - top.offsetHeight - 6), behavior: "smooth" });
       });
@@ -915,7 +928,7 @@ $("scroll").addEventListener("scroll", () => {
     const line = $("scroll").scrollTop + document.querySelector(".gtop").offsetHeight + 14;
     let cur = "";
     document.querySelectorAll("#games .dayhd").forEach(h => { if (!cur || h.offsetTop <= line) cur = h.dataset.d; });
-    if (cur && cur !== activeDate) { activeDate = cur; markDate(true); }
+    if (cur && cur !== activeDate) { activeDate = cur; markDate(true); saveUI(); }
   });
 }, { passive: true });
 
@@ -1030,6 +1043,10 @@ function render() {
   renderGames(PL, s);
   if (personId) drawPerson();
   if (searching) drawSearch();
+  if (wantDate && view === "games") {
+    const hd = Array.from(document.querySelectorAll("#games .dayhd")).find(h => h.dataset.d === wantDate);
+    if (hd) { activeDate = wantDate; spyHold = Date.now() + 600; $("scroll").scrollTop = Math.max(0, hd.offsetTop - document.querySelector(".gtop").offsetHeight - 6); markDate(true); }
+  }
 }
 
 // ---------- Entering a result ----------
@@ -1333,8 +1350,9 @@ document.querySelectorAll(".filters button").forEach(b => b.addEventListener("cl
   activeDate = "";
   render();
   $("scroll").scrollTop = 0;
+  saveUI();
 }));
-document.querySelectorAll(".kinds button").forEach(b => b.addEventListener("click", () => { kind = b.dataset.k; activeDate = ""; render(); $("scroll").scrollTop = 0; }));
+document.querySelectorAll(".kinds button").forEach(b => b.addEventListener("click", () => { kind = b.dataset.k; activeDate = ""; render(); $("scroll").scrollTop = 0; saveUI(); }));
 $("p-close").addEventListener("click", closePerson);
 $("person").addEventListener("click", ev => { if (ev.target === $("person")) closePerson(); });
 $("search-btn").addEventListener("click", openSearch);
@@ -1381,7 +1399,7 @@ function show(v, quiet) {
   for (const x of VIEWS) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".tabs button").forEach(b => { if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   $("scroll").scrollTop = 0;
-  if (!quiet) { try { history.replaceState(null, "", "#" + v); } catch (e) { location.hash = v; } }
+  if (!quiet) { try { history.replaceState(null, "", "#" + v); } catch (e) { location.hash = v; } saveUI(); }
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
 addEventListener("hashchange", () => show(location.hash.slice(1), true));
@@ -1582,7 +1600,15 @@ $("scan-go").addEventListener("click", async () => {
 // ---------- Shared results and entries ----------
 function note(msg) { const n = $("note"); n.textContent = msg || ""; n.hidden = !msg; }
 function start(state) {
-  show(location.hash.slice(1) || (state && state.view) || "standings", true);
+  const was = loadUI();
+  show(location.hash.slice(1) || was || (state && state.view) || "standings", true);
+  if (wantDate) {
+    // come back to the day that was on screen; scores arriving can shift the page, so hold it until the person touches something
+    activeDate = wantDate;
+    const drop = () => { wantDate = ""; };
+    for (const ev of ["pointerdown", "wheel", "touchstart", "keydown"]) addEventListener(ev, drop, { once: true, passive: true });
+    setTimeout(drop, 6000);
+  }
   render();
   if (!onClaude) { siteStart(); return; }
   const asOf = "Showing results as of " + BAKED_AS_OF + ".";
