@@ -163,8 +163,9 @@ button{cursor:pointer}
 .dates::-webkit-scrollbar{display:none}
 .dates button{flex:none;min-width:58px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 8px;font-size:.72rem;line-height:1.15;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .dates button b{display:block;font:700 1.05rem/1.1 var(--display);letter-spacing:.02em;color:var(--ink)}
-.dates button.today{border-color:var(--accent)}
-.dates button.today b{color:var(--accent)}
+.dates button.today{color:var(--accent);font-weight:600}
+.dates button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.dates button.on b{color:var(--bg)}
 .dayhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:12px}
 .dayhd:first-of-type{margin-top:0}
 .dayhd b{font:700 1.3rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
@@ -511,7 +512,8 @@ function clean(id, d) {
   if (POX[id]) {
     if (typeof d.w !== "string" || !allC(POX[id]).includes(d.w)) return null;
     const r = { w: d.w };
-    if (id === "f" && n(d.total) !== null) r.total = d.total;
+    if (n(d.ws) !== null && n(d.ls) !== null && d.ws > d.ls) { r.ws = d.ws; r.ls = d.ls; }
+    if (id === "f") { if (n(d.total) !== null) r.total = d.total; else if (r.ws != null) r.total = r.ws + r.ls; }
     return r;
   }
   return null;
@@ -727,7 +729,7 @@ function poCard(x, PL, s) {
   card.append(head(g.id, poName(g), when(g.id) + " · " + g.pts + " pts", !!r, lv ? "Live · " + lv.detail : "", "Playoff", true));
   const mu = el("div", "mu");
   if (r) {
-    mu.append(el("span", "w", r.w + " won"));
+    mu.append(el("span", "w", r.w + " won" + (r.ws != null ? " " + r.ws + "–" + r.ls : "")));
     if (g.id === "f" && typeof r.total === "number") mu.append(document.createTextNode(" · " + r.total + " total points"));
   } else if (lv) mu.textContent = lv.t[0].n + " " + lv.t[0].s + ", " + lv.t[1].n + " " + lv.t[1].s;
   else if (!g.teams) mu.textContent = (g.seed ? [g.seed] : []).concat(g.from.map(f => E[f] ? E[f].w : POX[f].teams ? cands(POX[f], E).join(" / ") : POX[f].name + " winner")).join(" vs ");
@@ -791,21 +793,47 @@ function renderGames(PL, s) {
   days.forEach((d, i) => {
     const hd = el("div", "dayhd" + (d.date === today ? " today" : ""));
     hd.id = "day-" + i;
+    hd.dataset.d = d.date;
     hd.append(el("b", null, d.date), el("span", null, (d.date === today ? "Today · " : "") + d.games.length + (d.games.length === 1 ? " game" : " games")));
     const grid = el("div", "tiles");
     for (const x of d.games) grid.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
     box.append(hd, grid);
     if (days.length > 1) {
       const parts = d.date.split(", ");
-      const b = el("button", d.date === today ? "today" : "", parts[0]);
+      const b = el("button", d.date === today ? "today" : "", d.date === today ? "Today" : parts[0]);
       b.type = "button";
+      b.dataset.d = d.date;
       b.append(el("b", null, parts[1] || ""));
       b.setAttribute("aria-label", "Jump to " + d.date);
-      b.addEventListener("click", () => { const sc = $("scroll"), top = document.querySelector(".gtop"); sc.scrollTo({ top: Math.max(0, hd.offsetTop - top.offsetHeight - 6), behavior: "smooth" }); });
+      b.addEventListener("click", () => {
+        const sc = $("scroll"), top = document.querySelector(".gtop");
+        activeDate = d.date; markDate(false);
+        spyHold = Date.now() + 900;
+        sc.scrollTo({ top: Math.max(0, hd.offsetTop - top.offsetHeight - 6), behavior: "smooth" });
+      });
       strip.append(b);
     }
   });
+  if (!days.some(d => d.date === activeDate)) activeDate = days.length ? days[0].date : "";
+  markDate(false);
 }
+// Highlight the day being looked at in the date strip, and keep it in step with scrolling.
+let activeDate = "", spyHold = 0, spyRaf = 0;
+function markDate(reveal) {
+  let on = null;
+  document.querySelectorAll("#dates button").forEach(b => { const hit = b.dataset.d === activeDate; b.classList.toggle("on", hit); b.setAttribute("aria-pressed", String(hit)); if (hit) on = b; });
+  if (reveal && on) { const st = $("dates"); st.scrollTo({ left: Math.max(0, on.offsetLeft - st.offsetLeft - st.clientWidth / 2 + on.offsetWidth / 2), behavior: "smooth" }); }
+}
+$("scroll").addEventListener("scroll", () => {
+  if (view !== "games" || spyRaf || Date.now() < spyHold) return;
+  spyRaf = requestAnimationFrame(() => {
+    spyRaf = 0;
+    const line = $("scroll").scrollTop + document.querySelector(".gtop").offsetHeight + 14;
+    let cur = "";
+    document.querySelectorAll("#games .dayhd").forEach(h => { if (!cur || h.offsetTop <= line) cur = h.dataset.d; });
+    if (cur && cur !== activeDate) { activeDate = cur; markDate(true); }
+  });
+}, { passive: true });
 
 // Search popup: schools, bowls and people.
 const SYN = { pitt: "pittsburgh", bama: "alabama", uga: "georgia", nd: "notre dame", "app state": "appalachian state", "miami ohio": "miami (oh)", "ole miss": "ole miss", ndsu: "north dakota state", "la tech": "louisiana tech", fau: "florida atlantic", jmu: "james madison", "penn st": "penn state", championship: "national championship", natty: "national championship" };
@@ -881,7 +909,7 @@ function drawPerson() {
       const pick = p.po[x.k];
       main = pick || "No pick";
       sub = "Playoff · " + poName(g) + " · " + g.pts + " pts";
-      if (r) { const hit = pick === r.w; mk = hit ? "✓ +" + g.pts : "✗"; cls = hit ? "ok" : "no"; if (!hit) sub += " · " + r.w + " won"; }
+      if (r) { const hit = pick === r.w; mk = hit ? "✓ +" + g.pts : "✗"; cls = hit ? "ok" : "no"; sub += " · " + r.w + " won" + (r.ws != null ? " " + r.ws + "–" + r.ls : ""); }
       else if (pick && s.dead.has(pick)) { mk = "Out"; cls = "out"; }
       else if (lv) { mk = "Live"; cls = "live"; }
     }
@@ -949,7 +977,7 @@ function openSheet(id, keepDraft) {
   } else {
     const g = POX[id];
     $("sheet-title").textContent = g.name;
-    $("sheet-hint").textContent = "Pick the team that won. Straight up, no spread.";
+    $("sheet-hint").textContent = id === "f" ? "Pick the team that won and enter the final score. The total settles ties." : "Pick the team that won. The score is optional.";
     const sel = el("select");
     sel.id = "po-w";
     const blank = el("option", null, "Choose a team"); blank.value = ""; sel.append(blank);
@@ -957,7 +985,8 @@ function openSheet(id, keepDraft) {
     sel.value = draft["po-w"] ?? (r ? r.w : "");
     sel.addEventListener("change", () => { draft["po-w"] = sel.value; });
     f.append(field("Winner", sel));
-    if (id === "f") f.append(field("Total points scored", numInput("po-total", draft["po-total"] ?? (r && r.total != null ? r.total : null))));
+    f.append(field("Winner's points", numInput("po-ws", draft["po-ws"] ?? (r && r.ws != null ? r.ws : null))));
+    f.append(field("Loser's points", numInput("po-ls", draft["po-ls"] ?? (r && r.ls != null ? r.ls : null))));
   }
   $("sheet-clear").hidden = !r;
   $("sheet").hidden = false;
@@ -1067,7 +1096,7 @@ function readLive(j) {
         const p = PO.find(x => !out[x.id] && t.every(y => allC(x).includes(y.n)));
         if (!p) continue;
         id = p.id; item.t = t;
-        if (over) { const w = t[0].s > t[1].s ? t[0].n : t[1].n; item.final = clean(id, id === "f" ? { w, total: t[0].s + t[1].s } : { w }); }
+        if (over) { const w = t[0].s > t[1].s ? t[0].n : t[1].n, ws = Math.max(t[0].s, t[1].s), ls = Math.min(t[0].s, t[1].s); item.final = clean(id, id === "f" ? { w, ws, ls, total: ws + ls } : { w, ws, ls }); }
       }
       out[id] = item;
     } catch (err) {}
@@ -1196,10 +1225,16 @@ $("sheet-form").addEventListener("submit", ev => {
     const w = $("po-w").value;
     if (!w) return sheetError("Choose the team that won.");
     body = { w };
+    const ws = whole($("po-ws").value), ls = whole($("po-ls").value);
+    const blank = !$("po-ws").value.trim() && !$("po-ls").value.trim();
+    if (!blank) {
+      if (ws === null || ls === null) return sheetError("Enter both scores as whole numbers, or leave both blank.");
+      if (ws <= ls) return sheetError("The winner's points should be higher than the loser's.");
+      body.ws = ws; body.ls = ls;
+    }
     if (id === "f") {
-      const t = whole($("po-total").value);
-      if (t === null) return sheetError("Enter the total points scored. It settles ties.");
-      body.total = t;
+      if (blank) return sheetError("Enter the final score of the championship. Its total settles ties.");
+      body.total = ws + ls;
     }
   }
   write(() => store.setResult(id, body), closeSheet, sheetError, $("sheet-save"));
@@ -1211,10 +1246,11 @@ addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSh
 
 document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
   filter = b.dataset.f;
+  activeDate = "";
   render();
   $("scroll").scrollTop = 0;
 }));
-document.querySelectorAll(".kinds button").forEach(b => b.addEventListener("click", () => { kind = b.dataset.k; render(); $("scroll").scrollTop = 0; }));
+document.querySelectorAll(".kinds button").forEach(b => b.addEventListener("click", () => { kind = b.dataset.k; activeDate = ""; render(); $("scroll").scrollTop = 0; }));
 $("p-close").addEventListener("click", closePerson);
 $("person").addEventListener("click", ev => { if (ev.target === $("person")) closePerson(); });
 $("search-btn").addEventListener("click", openSearch);
