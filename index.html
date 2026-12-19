@@ -60,9 +60,11 @@ button{cursor:pointer}
 .st .pt{text-align:right;line-height:1}
 .st .pt b{font-size:2rem;font-weight:700}
 .st .pt span{display:block;color:var(--muted);font-size:.68rem;font-family:var(--body)}
-.follow{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.85rem;font-weight:600;color:var(--muted)}
-.follow select{flex:1;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-weight:600;color:var(--ink)}
-#me{background:var(--accent);color:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600}
+.followbtn{width:100%;min-height:38px;margin:0 0 8px;border-radius:8px;border:1px dashed var(--accent);background:none;color:var(--accent);font-weight:600;font-size:.9rem}
+#me{background:var(--accent);color:var(--bg);border-radius:10px;padding:8px 12px;margin-bottom:8px;font-weight:600}
+.merow{display:grid;grid-template-columns:2.6em 1fr auto;gap:8px;align-items:baseline;padding:2px 0}
+.merow .num{font-size:1.15rem}
+.merow b{font-weight:600}
 #me[hidden]{display:none}
 #me small{display:block;font-weight:500;opacity:.9;font-size:.82rem}
 .st.me{border-color:var(--accent);border-width:2px}
@@ -77,7 +79,7 @@ button{cursor:pointer}
 </style>
 <section class="view" id="v-standings" aria-label="Standings">
   <p class="sub" id="progress"></p>
-  <label class="follow"><span>Follow</span><select id="follow" aria-label="Follow one person"></select></label>
+  <button type="button" class="followbtn" id="follow-btn">Choose people to follow</button>
   <div id="me" hidden></div>
   <ol id="standings"></ol>
   <div id="st-actions" hidden><button type="button" class="big primary" id="add-entry">Scan or add a sheet</button></div>
@@ -154,6 +156,8 @@ button{cursor:pointer}
 #menu .card{background:var(--card);width:100%;max-width:640px;border-radius:14px 14px 0 0;padding:16px 16px 22px;display:flex;flex-direction:column;gap:8px}
 #menu h3{margin:0 0 4px;font:700 1.3rem/1.1 var(--display);text-transform:uppercase}
 #menu p{margin:0;color:var(--muted);font-size:.9rem}
+#menu a.big{display:grid;place-items:center;text-decoration:none}
+#menu a[hidden]{display:none}
 #menu select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;padding:0 10px;width:100%}
 </style>
 <nav class="tabs" aria-label="Sections">
@@ -161,6 +165,25 @@ button{cursor:pointer}
   <button type="button" data-v="bowls">Bowls</button>
   <button type="button" data-v="playoff">Playoff</button>
 </nav>
+<style>
+#fpick{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:8}
+#fpick[hidden]{display:none}
+#fpick .card{background:var(--card);width:100%;max-width:640px;max-height:85%;border-radius:14px 14px 0 0;padding:16px 16px 18px;display:flex;flex-direction:column;gap:8px}
+#fpick h3{margin:0;font:700 1.3rem/1.1 var(--display);text-transform:uppercase}
+#fpick p{margin:0;color:var(--muted);font-size:.88rem}
+#f-list{overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;min-height:0}
+.fopt{display:flex;align-items:center;gap:10px;min-height:42px;font-weight:500}
+.fopt input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+#fpick .row{display:flex;gap:8px}
+</style>
+<div id="fpick" hidden>
+  <div class="card" role="dialog" aria-label="Choose people to follow">
+    <h3>Follow</h3>
+    <p>Pick as many people as you like. They're pinned at the top of Standings and starred on every game. This is saved on this phone only.</p>
+    <div id="f-list"></div>
+    <div class="row"><button type="button" class="big primary" id="f-done">Done</button><button type="button" class="big" id="f-clear">Clear all</button></div>
+  </div>
+</div>
 <div id="menu" hidden>
   <div class="card" role="dialog" aria-label="Menu">
     <h3>Pool menu</h3>
@@ -168,6 +191,7 @@ button{cursor:pointer}
     <button type="button" class="big" id="m-add">Add an entry by hand</button>
     <select id="m-edit" aria-label="Edit someone's picks"></select>
     <p id="m-info"></p>
+    <a id="m-link" class="big primary" href="https://claude.ai/artifact/RAsgzLZEYoxrdXuLEFGkaZ" hidden>Open the editable version</a>
     <button type="button" class="big" id="m-close">Close</button>
   </div>
 </div>
@@ -417,13 +441,19 @@ let open = null;              // id of the game being edited
 let draft = {};
 let ed = null;                // the entry being added or edited
 const BIG = 8;                // above this many entries, show counts and tuck the names away
-let follow = "";              // id of the entry this viewer follows (kept on this device only)
-try { follow = localStorage.getItem("pickem.follow") || ""; } catch (e) {}
+let follows = [];             // ids of the entries this viewer follows (kept on this device only)
+try {
+  const v = JSON.parse(localStorage.getItem("pickem.follows") || "null");
+  if (Array.isArray(v)) follows = v.filter(x => typeof x === "string").slice(0, 60);
+  else { const one = localStorage.getItem("pickem.follow"); if (one) follows = [one]; }
+} catch (e) {}
+const isF = p => follows.includes(p.id);
+function saveFollows() { try { localStorage.setItem("pickem.follows", JSON.stringify(follows)); } catch (e) {} }
 const openNames = new Set();  // game ids whose name lists are open
 function whoText(list, n, label) {
-  if (n <= BIG) return list.length ? list.map(p => (p.id === follow ? "★ " : "") + (label ? label(p) : p.name)).join(", ") : "No one";
-  const me = list.find(p => p.id === follow);
-  return (list.length === 1 ? "1 pick" : list.length + " picks") + (me ? " · ★ " + me.name : "");
+  if (n <= BIG) return list.length ? list.map(p => (isF(p) ? "★ " : "") + (label ? label(p) : p.name)).join(", ") : "No one";
+  const mine = list.filter(isF);
+  return (list.length === 1 ? "1 pick" : list.length + " picks") + (mine.length ? " · ★ " + mine.map(p => p.name).join(", ") : "");
 }
 function namesBox(id, groups, label) {
   const d = el("details", "names");
@@ -451,10 +481,10 @@ function renderStandings(s) {
   ol.replaceChildren();
   const any = s.bowlsDone + s.poDone > 0, n = s.rows.length;
   for (const o of s.rows) {
-    const li = el("li", "st" + (any && o.rank === 1 ? " lead" : "") + (o.p.id === follow ? " me" : "") + (n > BIG ? " compact" : ""));
+    const li = el("li", "st" + (any && o.rank === 1 ? " lead" : "") + (isF(o.p) ? " me" : "") + (n > BIG ? " compact" : ""));
     li.append(el("div", "rk num", String(o.rank)));
     const mid = el("div");
-    mid.append(el("div", "nm", (o.p.id === follow ? "★ " : "") + o.name));
+    mid.append(el("div", "nm", (isF(o.p) ? "★ " : "") + o.name));
     mid.append(el("div", "dt", o.bw + "–" + o.bl + " bowls · " + o.po + " playoff · max " + o.max));
     if (any) {
       const money = [];
@@ -467,19 +497,16 @@ function renderStandings(s) {
     li.append(pt);
     ol.append(li);
   }
-  const sel = $("follow");
-  if (document.activeElement !== sel) {
-    sel.replaceChildren();
-    const none = el("option", null, "No one"); none.value = ""; sel.append(none);
-    for (const o of s.rows.slice().sort((x, y) => x.name.localeCompare(y.name))) { const op = el("option", null, o.name); op.value = o.p.id; sel.append(op); }
-    sel.value = s.rows.some(o => o.p.id === follow) ? follow : "";
+  const mine = s.rows.filter(o => isF(o.p)), me = $("me");
+  $("follow-btn").textContent = mine.length ? "Following " + mine.length + " · Change" : "Choose people to follow";
+  me.hidden = !mine.length;
+  me.replaceChildren();
+  for (const o of mine) {
+    const row = el("div", "merow");
+    row.append(el("span", "num", (o.tied > 1 ? "T" : "") + o.rank), el("b", null, o.name), el("span", "num", o.total + (o.total === 1 ? " pt" : " pts")));
+    me.append(row);
   }
-  const mine = s.rows.find(o => o.p.id === follow), me = $("me");
-  me.hidden = !mine;
-  if (mine) {
-    me.replaceChildren(document.createTextNode(mine.name + ": " + (mine.tied > 1 ? "tied for " : "") + ord(mine.rank) + " of " + n + " with " + mine.total + (mine.total === 1 ? " point" : " points")));
-    me.append(el("small", null, mine.bw + "–" + mine.bl + " on bowls · " + mine.po + " playoff points · can still reach " + mine.max));
-  }
+  if (mine.length === 1) me.append(el("small", null, ord(mine[0].rank) + " of " + n + " · " + mine[0].bw + "–" + mine[0].bl + " on bowls · " + mine[0].po + " playoff points · can still reach " + mine[0].max));
   $("st-actions").hidden = !canEdit;
   $("progress").textContent = n + " entries · " + s.bowlsDone + " of " + BOWLS.length + " bowls final · " + s.poDone + " of " + PO.length + " playoff games final";
 }
@@ -529,7 +556,7 @@ function renderBowls(PL) {
       if (r) tm.append(el("span", "sc num", String(t === 0 ? r.a : r.b)));
       side.append(tm);
       const who = PL.filter(p => p.bowl[k] === String(t));
-      if (who.some(p => p.id === follow)) side.classList.add("mine");
+      if (who.some(isF)) side.classList.add("mine");
       side.append(el("div", "who", (c === t ? "✓ " : "") + whoText(who, PL.length)));
       if (c === t) side.setAttribute("aria-label", g[3 + t] + " covered the spread");
       sides.append(side);
@@ -564,7 +591,7 @@ function renderPlayoff(s, PL) {
       if (!who.length) continue;
       all.push([team || "No pick", who]);
       const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
-      const row = el("div", "grp" + cls + (who.some(p => p.id === follow) ? " mine" : ""));
+      const row = el("div", "grp" + cls + (who.some(isF) ? " mine" : ""));
       row.append(el("b", null, team || "No pick"));
       row.append(el("span", null, whoText(who, PL.length, label)));
       if (team && cls === " out") row.title = team + " is eliminated";
@@ -672,7 +699,7 @@ $("sheet-form").addEventListener("submit", ev => {
 $("sheet-clear").addEventListener("click", () => { if (db && open) { const id = open; write(() => db.doc("results/" + id).delete(), closeSheet, sheetError, $("sheet-save")); } });
 $("sheet-cancel").addEventListener("click", closeSheet);
 $("sheet").addEventListener("click", ev => { if (ev.target === $("sheet")) closeSheet(); });
-addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (!$("menu").hidden) closeMenu(); } });
+addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (!$("fpick").hidden) closeFollow(); else if (!$("menu").hidden) closeMenu(); } });
 
 document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
   filter = b.dataset.f;
@@ -680,12 +707,29 @@ document.querySelectorAll(".filters button").forEach(b => b.addEventListener("cl
   $("scroll").scrollTop = 0;
 }));
 
-$("follow").addEventListener("change", ev => {
-  follow = ev.target.value;
-  try { localStorage.setItem("pickem.follow", follow); } catch (e) {}
-  ev.target.blur();
-  render();
-});
+function openFollow() {
+  const box = $("f-list");
+  box.replaceChildren();
+  for (const p of players().slice().sort((x, y) => x.name.localeCompare(y.name))) {
+    const l = el("label", "fopt");
+    const c = el("input");
+    c.type = "checkbox"; c.id = "f-" + p.id; c.checked = isF(p);
+    c.addEventListener("change", () => {
+      follows = follows.filter(x => x !== p.id);
+      if (c.checked) follows.push(p.id);
+      saveFollows();
+      render();
+    });
+    l.append(c, el("span", null, p.name));
+    box.append(l);
+  }
+  $("fpick").hidden = false;
+}
+function closeFollow() { $("fpick").hidden = true; }
+$("follow-btn").addEventListener("click", openFollow);
+$("f-done").addEventListener("click", closeFollow);
+$("f-clear").addEventListener("click", () => { follows = []; saveFollows(); render(); openFollow(); });
+$("fpick").addEventListener("click", ev => { if (ev.target === $("fpick")) closeFollow(); });
 
 // ---------- Tabs and menu ----------
 const VIEWS = ["standings", "bowls", "playoff"];
@@ -709,7 +753,10 @@ function openMenu() {
   for (const p of players()) { const o = el("option", null, p.name); o.value = p.id; sel.append(o); }
   $("m-info").textContent = canEdit
     ? "Tap Result on any game to enter a final score."
-    : "This page is view-only. New sheets and scores are added in the Claude version of the app and show up here each morning.";
+    : window.claude && window.claude.use
+      ? "Editing hasn't connected in this view. It needs you signed in to Claude. Give it a few seconds and reopen this menu, or open the full page with the button below."
+      : "This copy is view-only. Scanning sheets and entering scores happens in the Claude version, which only the pool's owner can open. Changes made there show up here each morning.";
+  $("m-link").hidden = canEdit;
   $("menu").hidden = false;
 }
 function closeMenu() { $("menu").hidden = true; }
