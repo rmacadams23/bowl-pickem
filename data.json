@@ -26,7 +26,80 @@
    "ls": 21
   }
  },
- "players": {},
+ "players": {
+  "pkyrst": {
+   "name": "Kyrst",
+   "bowl": "------------------------------------",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Boise State",
+    "Texas Tech",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Boise State",
+    "Georgia",
+    "Utah",
+    "Georgia"
+   ],
+   "tb": 52
+  },
+  "pdee": {
+   "name": "Dee",
+   "bowl": "------------------------------------",
+   "po": [
+    "Indiana",
+    "Iowa",
+    "Texas",
+    "Texas Tech",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Georgia",
+    "Utah",
+    "Georgia"
+   ],
+   "tb": 53
+  },
+  "pcallum": {
+   "name": "Callum",
+   "bowl": "------------------------------------",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Georgia",
+    "Notre Dame",
+    "Georgia"
+   ],
+   "tb": 49
+  },
+  "pcolin": {
+   "name": "Colin",
+   "bowl": "------------------------------------",
+   "po": [
+    "Indiana",
+    "Iowa",
+    "Texas",
+    "Texas Tech",
+    "Texas Tech",
+    "Notre Dame",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Notre Dame",
+    "Georgia"
+   ],
+   "tb": 51
+  }
+ },
  "removed": [],
- "updated": "2026-12-19T05:23:16Z"
+ "updated": "2026-12-19T21:44:08Z"
 }
