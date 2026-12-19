@@ -271,7 +271,7 @@ button{cursor:pointer}
 </style>
 <div id="search" hidden>
   <div class="wrap" role="dialog" aria-label="Search">
-    <div class="stop"><input type="search" id="s-q" placeholder="School, bowl or person" aria-label="School, bowl or person" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="edit" id="s-close">Close</button></div>
+    <div class="stop"><input type="search" id="s-q" placeholder="School, bowl, person or date" aria-label="School, bowl, person or date" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="edit" id="s-close">Close</button></div>
     <div id="s-res"></div>
   </div>
 </div>
@@ -817,14 +817,31 @@ function renderGames(PL, s) {
 // Search popup: schools, bowls and people.
 const SYN = { pitt: "pittsburgh", bama: "alabama", uga: "georgia", nd: "notre dame", "app state": "appalachian state", "miami ohio": "miami (oh)", "ole miss": "ole miss", ndsu: "north dakota state", "la tech": "louisiana tech", fau: "florida atlantic", jmu: "james madison", "penn st": "penn state", championship: "national championship", natty: "national championship" };
 let searching = false;
+// Does a typed search like "19", "dec 19", "12/19", "today" or "tomorrow" name this game date ("Sat, Dec 19")?
+function dateHit(date, raw) {
+  const m = /(\w{3}) (\d+)$/.exec(date);
+  if (!m) return false;
+  const mon = m[1].toLowerCase(), day = +m[2];
+  if (raw === "today") return date === todayET();
+  if (raw === "tomorrow") {
+    try { return date === new Date(Date.now() + 864e5).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }); } catch (e) { return false; }
+  }
+  let t = /^(\d{1,2})(st|nd|rd|th)?$/.exec(raw);
+  if (t) return +t[1] === day;
+  t = /^(\d{1,2})[\/.-](\d{1,2})$/.exec(raw);
+  if (t) return +t[2] === day && ((+t[1] === 12 && mon === "dec") || (+t[1] === 1 && mon === "jan"));
+  t = /^(dec|jan)[a-z]*\.?\s*(\d{1,2})(st|nd|rd|th)?$/.exec(raw);
+  return !!t && t[1] === mon && +t[2] === day;
+}
 function drawSearch() {
   const box = $("s-res");
   box.replaceChildren();
   const raw = $("s-q").value.trim().toLowerCase(), s = lastS;
-  if (!raw || !s) { box.append(el("p", "lead-in", "Type a school, a bowl or a person's name. Try “BYU” or “Rose”.")); return; }
+  if (!raw || !s) { box.append(el("p", "lead-in", "Type a school, a bowl, a person or a date. Try “BYU”, “Rose”, “19” or “Jan 1”.")); return; }
   const q = SYN[raw] || raw, PL = players();
   const people = s.rows.filter(o => o.name.toLowerCase().includes(raw));
-  const games = GAMES.filter(x => (x.po ? cands(x.g, E).concat(x.g.name, "playoff", x.g.rd) : [x.g[3], x.g[4], x.g[2], "bowl"]).some(n => n.toLowerCase().includes(q)));
+  const numeric = /^\d/.test(raw);   // "19" or "12/31" is a date, not part of a name
+  const games = GAMES.filter(x => dateHit(x.date, raw) || !numeric && (x.po ? cands(x.g, E).concat(x.g.name, "playoff", x.g.rd) : [x.g[3], x.g[4], x.g[2], "bowl"]).some(n => n.toLowerCase().includes(q)));
   for (const o of people) {
     const b = el("button", "sperson", o.name);
     b.type = "button";
@@ -832,7 +849,7 @@ function drawSearch() {
     b.addEventListener("click", () => openPerson(o.p.id));
     box.append(b);
   }
-  if (!people.length && !games.length) { box.append(el("p", "lead-in", "Nothing matches “" + raw.slice(0, 30) + "”. Check the spelling, or try the bowl's name.")); return; }
+  if (!people.length && !games.length) { box.append(el("p", "lead-in", "Nothing matches “" + raw.slice(0, 30) + "”. Check the spelling, or try the bowl's name or a date like “26”.")); return; }
   let date = "", grid = null;
   for (const x of games) {
     if (x.date !== date) { date = x.date; box.append(el("p", "rd", date)); grid = el("div", "tiles"); box.append(grid); }
