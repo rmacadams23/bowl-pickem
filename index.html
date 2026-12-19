@@ -719,7 +719,7 @@ function bowlCard(x, PL) {
     const side = el("div", "side" + (c === t ? " cov" : c >= 0 ? " miss" : lc === t ? " ahead" : ""));
     const tm = el("div", "tm");
     const nm = el("span", null, g[3 + t] + " ");
-    nm.append(el("small", g[5] === t ? "neg" : "pos", (g[5] === t ? "−" : "+") + g[6]));
+    if (g[5] === t) nm.append(el("small", "neg", "−" + g[6])); // the sheet prints a spread on the favorite only
     tm.append(nm);
     if (r || lv) tm.append(el("span", "sc num", String(t === 0 ? (r || lv).a : (r || lv).b)));
     side.append(tm);
@@ -985,7 +985,7 @@ function drawPerson() {
     if (!x.po) {
       const ch = p.bowl[x.k], pick = ch === "-" ? -1 : +ch;
       main = pick < 0 ? "No pick" : g[3 + pick];
-      if (pick >= 0) { sp = (g[5] === pick ? "−" : "+") + g[6]; spCls = g[5] === pick ? "neg" : "pos"; }
+      if (pick >= 0 && g[5] === pick) { sp = "−" + g[6]; spCls = "neg"; }
       sub = g[2] + (pick < 0 ? " · " + g[3] + " vs " + g[4] : " · vs " + g[4 - pick]);
       if (r) { const hit = pick >= 0 && cover(g, r) === pick; mk = hit ? "✓ +1" : "✗"; cls = hit ? "ok" : "no"; sub += " · " + r.a + "–" + r.b; }
       else if (lv) { mk = "Live " + lv.a + "–" + lv.b; cls = "live"; }
