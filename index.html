@@ -157,6 +157,11 @@ button{cursor:pointer}
 #menu h3{margin:0 0 4px;font:700 1.3rem/1.1 var(--display);text-transform:uppercase}
 #menu p{margin:0;color:var(--muted);font-size:.9rem}
 #menu a.big{display:grid;place-items:center;text-decoration:none}
+#m-unlock{display:flex;flex-direction:column;gap:8px}
+#m-unlock[hidden]{display:none}
+#m-unlock input{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%}
+#m-unlock .err{color:var(--bad)}
+#tok-help{color:var(--accent);font-weight:600;font-size:.9rem}
 #menu a[hidden]{display:none}
 #menu select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;padding:0 10px;width:100%}
 </style>
@@ -191,6 +196,14 @@ button{cursor:pointer}
     <button type="button" class="big" id="m-add">Add an entry by hand</button>
     <select id="m-edit" aria-label="Edit someone's picks"></select>
     <p id="m-info"></p>
+    <div id="m-unlock" hidden>
+      <p>To add players, enter picks and enter scores here, paste the pool's GitHub token. It is kept on this phone only.</p>
+      <input type="password" id="tok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub token">
+      <button type="button" class="big primary" id="tok-go">Unlock editing</button>
+      <p class="err" id="tok-err" hidden></p>
+      <a id="tok-help" href="https://github.com/settings/personal-access-tokens/new">Create a token on GitHub</a>
+    </div>
+    <button type="button" class="big" id="m-lock" hidden>Lock editing on this phone</button>
     <a id="m-link" class="big primary" href="https://claude.ai/artifact/RAsgzLZEYoxrdXuLEFGkaZ" hidden>Open the editable version</a>
     <button type="button" class="big" id="m-close">Close</button>
   </div>
@@ -661,9 +674,93 @@ function whole(v) {
   return /^\d{1,3}$/.test(v) && +v <= 250 ? +v : null;
 }
 function failText(e) {
-  return e && e.code === "invalid_argument"
-    ? "This account can view the pool but can't change it. Ask the pool's owner to make the change."
-    : "That didn't save. Check your connection and try again.";
+  if (e && e.code === "invalid_argument") return "This account can view the pool but can't change it. Ask the pool's owner to make the change.";
+  if (e && e.gh) return e.gh === 401 || e.gh === 403 || e.gh === 404
+    ? "GitHub didn't accept the token. It needs Contents: Read and write on the bowl-pickem repository. Lock editing from the menu and unlock again with a new token."
+    : "GitHub didn't save that (error " + e.gh + "). Try again in a moment.";
+  return "That didn't save. Check your connection and try again.";
+}
+
+// ---------- Saving on the GitHub site ----------
+// Outside Claude, the pool's data lives in data.json in the site's repository. Anyone can read it;
+// saving needs a GitHub token that the pool's owner pastes in once. The token stays in this browser.
+const GH = { owner: "rmacadams23", repo: "bowl-pickem", path: "data.json" };
+const onClaude = !!(window.claude && window.claude.use);
+let token = "";
+if (!onClaude) { try { token = localStorage.getItem("pickem.token") || ""; } catch (e) {} }
+let updatedAt = "";
+const b64 = str => btoa(unescape(encodeURIComponent(str)));
+const unb64 = str => decodeURIComponent(escape(atob(str.replace(/\s/g, ""))));
+function ghFetch(url, opts) {
+  return fetch(url, Object.assign({ cache: "no-store" }, opts, { headers: Object.assign({ Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }, opts && opts.headers) }));
+}
+const ghUrl = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + GH.path;
+function blank(d) {
+  d = d && typeof d === "object" ? d : {};
+  if (!d.results || typeof d.results !== "object") d.results = {};
+  if (!d.players || typeof d.players !== "object") d.players = {};
+  if (!Array.isArray(d.removed)) d.removed = [];
+  return d;
+}
+async function ghLoad() {
+  const res = await ghFetch(ghUrl + "?ref=main&t=" + Date.now());
+  if (res.status === 404) return { data: blank(null), sha: null };
+  if (!res.ok) throw { gh: res.status };
+  const j = await res.json();
+  return { data: blank(JSON.parse(unb64(j.content))), sha: j.sha };
+}
+function applyData(d) {
+  d = blank(d);
+  const r = {}, p = {};
+  saved = {};
+  for (const id in d.results) { const v = clean(id, d.results[id]); if (v) r[id] = v; }
+  for (const id in d.players) { const v = cleanPlayer(id, d.players[id]); if (v) { p[id] = v; saved[id] = true; } }
+  R = r; extra = p;
+  updatedAt = typeof d.updated === "string" ? d.updated : "";
+  render();
+  siteNote();
+}
+async function ghSave(change) {
+  let last = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const cur = await ghLoad();
+    change(cur.data);
+    cur.data.updated = new Date().toISOString();
+    const body = { message: "Update pool data", content: b64(JSON.stringify(cur.data, null, 1)), branch: "main" };
+    if (cur.sha) body.sha = cur.sha;
+    const res = await ghFetch(ghUrl, { method: "PUT", body: JSON.stringify(body) });
+    if (res.ok) { applyData(cur.data); return; }
+    last = res.status;
+    if (res.status !== 409 && res.status !== 422) break;
+  }
+  throw { gh: last };
+}
+function siteNote() {
+  let when = "";
+  try { if (updatedAt) when = new Date(updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) {}
+  note((when ? "Updated " + when + "." : "") + (canEdit ? " Editing is unlocked on this phone; changes go live for everyone in about a minute." : ""));
+}
+const store = {
+  setResult: (id, body) => db ? db.doc("results/" + id).set(body) : ghSave(d => { d.results[id] = body; }),
+  delResult: id => db ? db.doc("results/" + id).delete() : ghSave(d => { delete d.results[id]; }),
+  setPlayer: (id, body) => {
+    if (db) return (id ? db.doc("players/" + id) : db.collection("players").doc()).set(body);
+    const pid = id || "p" + Date.now().toString(36);
+    return ghSave(d => { d.players[pid] = body; d.removed = d.removed.filter(x => x !== pid); });
+  },
+  delPlayer: id => db ? db.doc("players/" + id).delete() : ghSave(d => { delete d.players[id]; if (!d.removed.includes(id)) d.removed.push(id); })
+};
+async function siteStart() {
+  const asOf = "Showing results as of " + BAKED_AS_OF + ".";
+  try {
+    const res = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) throw 0;
+    applyData(await res.json());
+  } catch (e) { note(asOf); }
+  if (token) {
+    try { const cur = await ghLoad(); canEdit = true; applyData(cur.data); }
+    catch (e) { canEdit = false; note("The saved GitHub token no longer works. Open the menu to lock editing and unlock it again."); }
+  }
 }
 let busy = false;
 async function write(fn, onDone, onFail, btn) {
@@ -676,7 +773,7 @@ async function write(fn, onDone, onFail, btn) {
 }
 $("sheet-form").addEventListener("submit", ev => {
   ev.preventDefault();
-  if (!db || !open) return;
+  if (!canEdit || !open) return;
   const id = open;
   let body;
   if (BX[id]) {
@@ -694,9 +791,9 @@ $("sheet-form").addEventListener("submit", ev => {
       body.total = t;
     }
   }
-  write(() => db.doc("results/" + id).set(body), closeSheet, sheetError, $("sheet-save"));
+  write(() => store.setResult(id, body), closeSheet, sheetError, $("sheet-save"));
 });
-$("sheet-clear").addEventListener("click", () => { if (db && open) { const id = open; write(() => db.doc("results/" + id).delete(), closeSheet, sheetError, $("sheet-save")); } });
+$("sheet-clear").addEventListener("click", () => { if (canEdit && open) { const id = open; write(() => store.delResult(id), closeSheet, sheetError, $("sheet-save")); } });
 $("sheet-cancel").addEventListener("click", closeSheet);
 $("sheet").addEventListener("click", ev => { if (ev.target === $("sheet")) closeSheet(); });
 addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (!$("fpick").hidden) closeFollow(); else if (!$("menu").hidden) closeMenu(); } });
@@ -753,10 +850,15 @@ function openMenu() {
   for (const p of players()) { const o = el("option", null, p.name); o.value = p.id; sel.append(o); }
   $("m-info").textContent = canEdit
     ? "Tap Result on any game to enter a final score."
-    : window.claude && window.claude.use
-      ? "Editing hasn't connected in this view. It needs you signed in to Claude. Give it a few seconds and reopen this menu, or open the full page with the button below."
-      : "This copy is view-only. Scanning sheets and entering scores happens in the Claude version, which only the pool's owner can open. Changes made there show up here each morning.";
-  $("m-link").hidden = canEdit;
+    : onClaude ? "Editing hasn't connected in this view. It needs you signed in to Claude. Give it a few seconds and reopen this menu, or open the full page with the button below." : "";
+  $("m-info").hidden = !$("m-info").textContent;
+  $("m-unlock").hidden = onClaude || !!token;
+  $("m-lock").hidden = onClaude || !token;
+  $("tok-err").hidden = true;
+  const link = $("m-link");
+  link.hidden = onClaude && canEdit;
+  link.textContent = onClaude ? "Open the editable version" : "Scan paper sheets in the Claude version";
+  link.className = onClaude ? "big primary" : "big";
   $("menu").hidden = false;
 }
 function closeMenu() { $("menu").hidden = true; }
@@ -764,6 +866,32 @@ $("menu-btn").addEventListener("click", openMenu);
 $("m-close").addEventListener("click", closeMenu);
 $("menu").addEventListener("click", ev => { if (ev.target === $("menu")) closeMenu(); });
 $("m-add").addEventListener("click", () => { closeMenu(); openEntry(null); });
+$("tok-go").addEventListener("click", async () => {
+  const err = $("tok-err"), v = $("tok").value.trim();
+  const fail = msg => { err.textContent = msg; err.hidden = false; };
+  if (!v) return fail("Paste the token first.");
+  $("tok-go").disabled = true;
+  token = v;
+  try {
+    const res = await ghFetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo);
+    const j = res.ok ? await res.json() : null;
+    if (!j || !j.permissions || !j.permissions.push) throw 0;
+    try { localStorage.setItem("pickem.token", token); } catch (e) {}
+    $("tok").value = "";
+    canEdit = true;
+    try { applyData((await ghLoad()).data); } catch (e) { render(); siteNote(); }
+    openMenu();
+  } catch (e) {
+    token = "";
+    fail("GitHub didn't accept that token for bowl-pickem. It needs Contents: Read and write on that repository.");
+  }
+  $("tok-go").disabled = false;
+});
+$("m-lock").addEventListener("click", () => {
+  token = ""; canEdit = false;
+  try { localStorage.removeItem("pickem.token"); } catch (e) {}
+  render(); siteNote(); openMenu();
+});
 $("m-scan").addEventListener("click", () => { closeMenu(); openEntry(null); try { $("scan-files").click(); } catch (e) {} });
 $("m-edit").addEventListener("change", ev => { const id = ev.target.value; if (id) { closeMenu(); openEntry(id); } });
 
@@ -839,16 +967,16 @@ $("en-name").addEventListener("input", ev => { if (ed) ed.name = ev.target.value
 $("en-tb").addEventListener("input", ev => { if (ed) ed.tb = ev.target.value; });
 $("entry-form").addEventListener("submit", ev => {
   ev.preventDefault();
-  if (!db || !ed) return;
+  if (!canEdit || !ed) return;
   const name = ed.name.trim();
   if (!name) return entryError("Enter the name on the sheet.");
   let tb = null;
   if (ed.tb.trim() !== "") { tb = whole(ed.tb); if (tb === null) return entryError("The tiebreaker should be a whole number, like 62."); }
   const body = { name: name.slice(0, 40), bowl: ed.bowl.join(""), po: ed.po.slice(), tb };
-  const ref = ed.id ? db.doc("players/" + ed.id) : db.collection("players").doc();
-  write(() => ref.set(body), closeEntry, entryError, $("entry-save"));
+  const id = ed.id;
+  write(() => store.setPlayer(id, body), closeEntry, entryError, $("entry-save"));
 });
-$("entry-delete").addEventListener("click", () => { if (db && ed && ed.id) { const id = ed.id; write(() => db.doc("players/" + id).delete(), closeEntry, entryError, $("entry-save")); } });
+$("entry-delete").addEventListener("click", () => { if (canEdit && ed && ed.id) { const id = ed.id; write(() => store.delPlayer(id), closeEntry, entryError, $("entry-save")); } });
 $("entry-cancel").addEventListener("click", closeEntry);
 $("add-entry").addEventListener("click", () => openEntry(null));
 
@@ -912,6 +1040,7 @@ function note(msg) { const n = $("note"); n.textContent = msg || ""; n.hidden = 
 function start(state) {
   show(location.hash.slice(1) || (state && state.view) || "standings", true);
   render();
+  if (!onClaude) { siteStart(); return; }
   const asOf = "Showing results as of " + BAKED_AS_OF + ".";
   const timer = setTimeout(() => note(asOf), 10000);
   const use = name => (window.claude && window.claude.use ? window.claude.use(name) : Promise.resolve(null));
