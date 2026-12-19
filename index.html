@@ -181,6 +181,8 @@ button{cursor:pointer}
 .gsub{font-size:.78rem;color:var(--muted)}
 .ghead .edit{min-height:28px;padding:1px 10px}
 .ghead .kind{margin-right:0}
+.hdl{display:flex;align-items:center;gap:6px;min-width:0}
+.kpts{font-size:.74rem;font-weight:600;color:var(--muted);white-space:nowrap}
 .kind{display:inline-block;font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:4px;margin-right:6px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
 .kind.po{background:var(--gold);border-color:var(--gold);color:var(--bg)}
 .lead-in{margin:0 0 4px;color:var(--muted);font-size:.9rem}
@@ -659,10 +661,13 @@ function renderStandings(s) {
   $("progress").textContent = n + " entries · " + s.bowlsDone + " of " + BOWLS.length + " bowls final · " + s.poDone + " of " + PO.length + " playoff games final";
 }
 
-function head(id, label, sub, done, liveText, badge, po) {
+function head(id, label, sub, done, liveText, badge, po, pts) {
   const wrap = el("div", "ghead");
   const hd = el("div", "hd");
-  hd.append(el("span", "kind" + (po ? " po" : ""), badge || ""));
+  const left = el("span", "hdl");
+  left.append(el("span", "kind" + (po ? " po" : ""), badge || ""));
+  if (pts) left.append(el("span", "kpts", pts));
+  hd.append(left);
   const right = el("span", "hdr");
   if (liveText) right.append(el("span", "tag live", liveText));
   else if (done) right.append(el("span", "tag", "Final"));
@@ -699,7 +704,7 @@ function bowlCard(x, PL) {
   const g = x.g, k = x.k, r = E[g[0]];
   const lv = isLive(g[0]) ? LIVE[g[0]] : null;
   const card = el("article", "g");
-  card.append(head(g[0], g[2], when(g[0]), !!r, lv ? "Live · " + lv.detail : "", "Bowl", false));
+  card.append(head(g[0], g[2], when(g[0]), !!r, lv ? "Live · " + lv.detail : "", "Bowl", false, "1 pt"));
   const sides = el("div", "sides");
   const c = r ? cover(g, r) : -1, lc = lv ? cover(g, lv) : -1;
   for (const t of [0, 1]) {
@@ -726,34 +731,68 @@ function poCard(x, PL, s) {
   const g = x.g, j = x.k, r = E[g.id];
   const lv = isLive(g.id) && LIVE[g.id].t ? LIVE[g.id] : null;
   const card = el("article", "g");
-  card.append(head(g.id, poName(g), when(g.id) + " · " + g.pts + " pts", !!r, lv ? "Live · " + lv.detail : "", "Playoff", true));
-  const mu = el("div", "mu");
-  if (r) {
-    mu.append(el("span", "w", r.w + " won" + (r.ws != null ? " " + r.ws + "–" + r.ls : "")));
-    if (g.id === "f" && typeof r.total === "number") mu.append(document.createTextNode(" · " + r.total + " total points"));
-  } else if (lv) mu.textContent = lv.t[0].n + " " + lv.t[0].s + ", " + lv.t[1].n + " " + lv.t[1].s;
-  else if (!g.teams) mu.textContent = (g.seed ? [g.seed] : []).concat(g.from.map(f => E[f] ? E[f].w : POX[f].teams ? cands(POX[f], E).join(" / ") : POX[f].name + " winner")).join(" vs ");
-  if (mu.childNodes.length) card.append(mu);
-  const grps = el("div", "grps");
+  card.append(head(g.id, poName(g), when(g.id), !!r, lv ? "Live · " + lv.detail : "", "Playoff", true, g.pts + " pts"));
   const label = g.id === "f" ? p => p.name + (p.tb !== null ? " (" + p.tb + ")" : "") : null;
-  const all = [], alive = r ? [r.w] : cands(g, E), spare = [];
-  for (const team of allC(g).concat("")) {
-    const who = PL.filter(p => p.po[j] === team);
-    // list every school that can still be in this game, picked or not; with a long list, tuck the unpicked ones into one line
-    if (!who.length) {
-      if (!team || !alive.includes(team)) continue;
-      if (alive.length > 3) { spare.push(team); continue; }
+  const all = [], grps = el("div", "grps");
+  // the two schools playing, once both are known
+  const parts = g.teams ? g.teams : (g.seed ? [g.seed] : []).concat(g.from.map(f => (E[f] ? E[f].w : "")));
+  const known = parts.length === 2 && parts.every(Boolean) && (!r || parts.includes(r.w));
+  if (known) {
+    const sides = el("div", "sides");
+    for (const team of parts) {
+      const who = PL.filter(p => p.po[j] === team), won = !!r && r.w === team;
+      all.push([team, who]);
+      const side = el("div", "side" + (r ? (won ? " cov" : " miss") : ""));
+      const tm = el("div", "tm");
+      tm.append(el("span", null, team));
+      let sc = null;
+      if (r && r.ws != null) sc = won ? r.ws : r.ls;
+      else if (lv) { const t = lv.t.find(x => x.n === team); if (t) sc = t.s; }
+      if (sc !== null) tm.append(el("span", "sc num", String(sc)));
+      side.append(tm);
+      if (who.some(isF)) side.classList.add("mine");
+      side.append(el("div", "who", (won ? "✓ " : "") + whoText(who, PL.length, label)));
+      sides.append(side);
     }
-    all.push([team || "No pick", who]);
-    const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
-    const row = el("div", "grp" + cls + (who.some(isF) ? " mine" : ""));
-    row.append(el("b", null, team || "No pick"));
-    row.append(el("span", null, who.length ? whoText(who, PL.length, label) : "No one"));
-    if (team && cls === " out") { row.title = team + " is eliminated"; row.querySelector("span").textContent += " · eliminated"; }
-    grps.append(row);
+    card.append(sides);
+    if (g.id === "f" && r && typeof r.total === "number") card.append(el("div", "gsub", r.total + " total points (tiebreaker)"));
+    // picks on a school that is not in this game cannot score
+    for (const team of allC(g).concat("")) {
+      if (parts.includes(team)) continue;
+      const who = PL.filter(p => p.po[j] === team);
+      if (!who.length) continue;
+      all.push([team || "No pick", who]);
+      const row = el("div", "grp out" + (who.some(isF) ? " mine" : ""));
+      row.append(el("b", null, team || "No pick"), el("span", null, whoText(who, PL.length, label) + (team ? " · eliminated" : "")));
+      grps.append(row);
+    }
+  } else {
+    const mu = el("div", "mu");
+    if (r) {
+      mu.append(el("span", "w", r.w + " won" + (r.ws != null ? " " + r.ws + "–" + r.ls : "")));
+      if (g.id === "f" && typeof r.total === "number") mu.append(document.createTextNode(" · " + r.total + " total points"));
+    } else if (lv) mu.textContent = lv.t[0].n + " " + lv.t[0].s + ", " + lv.t[1].n + " " + lv.t[1].s;
+    else mu.textContent = (g.seed ? [g.seed] : []).concat(g.from.map(f => E[f] ? E[f].w : POX[f].teams ? cands(POX[f], E).join(" / ") : POX[f].name + " winner")).join(" vs ");
+    if (mu.childNodes.length) card.append(mu);
+    const alive = r ? [r.w] : cands(g, E), spare = [];
+    for (const team of allC(g).concat("")) {
+      const who = PL.filter(p => p.po[j] === team);
+      // list every school that can still be in this game, picked or not; with a long list, tuck the unpicked ones into one line
+      if (!who.length) {
+        if (!team || !alive.includes(team)) continue;
+        if (alive.length > 3) { spare.push(team); continue; }
+      }
+      all.push([team || "No pick", who]);
+      const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
+      const row = el("div", "grp" + cls + (who.some(isF) ? " mine" : ""));
+      row.append(el("b", null, team || "No pick"));
+      row.append(el("span", null, who.length ? whoText(who, PL.length, label) : "No one"));
+      if (team && cls === " out") { row.title = team + " is eliminated"; row.querySelector("span").textContent += " · eliminated"; }
+      grps.append(row);
+    }
+    if (spare.length) grps.append(el("div", "gsub", "Also still possible, no picks: " + spare.join(", ")));
   }
-  if (spare.length) grps.append(el("div", "gsub", "Also still possible, no picks: " + spare.join(", ")));
-  card.append(grps);
+  if (grps.childNodes.length) card.append(grps);
   if (PL.length > BIG) card.append(namesBox(g.id, all, label));
   return card;
 }
