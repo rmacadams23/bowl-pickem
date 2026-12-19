@@ -60,6 +60,15 @@ button{cursor:pointer}
 .st .pt{text-align:right;line-height:1}
 .st .pt b{font-size:2rem;font-weight:700}
 .st .pt span{display:block;color:var(--muted);font-size:.68rem;font-family:var(--body)}
+.follow{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.follow select{flex:1;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-weight:600;color:var(--ink)}
+#me{background:var(--accent);color:var(--bg);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600}
+#me[hidden]{display:none}
+#me small{display:block;font-weight:500;opacity:.9;font-size:.82rem}
+.st.me{border-color:var(--accent);border-width:2px}
+.st.compact{padding:5px 10px}
+.st.compact .rk{font-size:1.3rem}
+.st.compact .pt b{font-size:1.6rem}
 #st-actions{display:flex;margin-top:10px}
 #st-actions[hidden]{display:none}
 .rules{margin-top:12px;color:var(--muted);font-size:.85rem}
@@ -68,6 +77,8 @@ button{cursor:pointer}
 </style>
 <section class="view" id="v-standings" aria-label="Standings">
   <p class="sub" id="progress"></p>
+  <label class="follow"><span>Follow</span><select id="follow" aria-label="Follow one person"></select></label>
+  <div id="me" hidden></div>
   <ol id="standings"></ol>
   <div id="st-actions" hidden><button type="button" class="big primary" id="add-entry">Scan or add a sheet</button></div>
   <details class="rules">
@@ -98,6 +109,11 @@ button{cursor:pointer}
 .side .tm .sc{font-size:1.3rem;font-weight:700;line-height:1}
 .side .who{font-size:.82rem;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
 .side.cov .who{color:var(--good);font-weight:600}
+.side.mine{box-shadow:inset 0 0 0 2px var(--accent)}
+.names{font-size:.82rem;color:var(--muted)}
+.names summary{cursor:pointer;font-weight:600;color:var(--accent);padding:2px 0}
+.names div{margin-top:4px;overflow-wrap:anywhere}
+.names b{color:var(--ink);font-weight:600}
 .empty{color:var(--muted);padding:12px 0}
 </style>
 <section class="view" id="v-bowls" aria-label="Bowl games" hidden>
@@ -121,6 +137,7 @@ button{cursor:pointer}
 .grp.no{background:var(--bad-bg);color:var(--bad)}
 .grp.no span{color:var(--bad)}
 .grp.out b{text-decoration:line-through;color:var(--muted)}
+.grp.mine{box-shadow:inset 0 0 0 2px var(--accent)}
 </style>
 <section class="view" id="v-playoff" aria-label="Playoff bracket" hidden>
   <div class="list" id="playoff"></div>
@@ -399,6 +416,27 @@ let view = "standings";
 let open = null;              // id of the game being edited
 let draft = {};
 let ed = null;                // the entry being added or edited
+const BIG = 8;                // above this many entries, show counts and tuck the names away
+let follow = "";              // id of the entry this viewer follows (kept on this device only)
+try { follow = localStorage.getItem("pickem.follow") || ""; } catch (e) {}
+const openNames = new Set();  // game ids whose name lists are open
+function whoText(list, n, label) {
+  if (n <= BIG) return list.length ? list.map(p => (p.id === follow ? "★ " : "") + (label ? label(p) : p.name)).join(", ") : "No one";
+  const me = list.find(p => p.id === follow);
+  return (list.length === 1 ? "1 pick" : list.length + " picks") + (me ? " · ★ " + me.name : "");
+}
+function namesBox(id, groups, label) {
+  const d = el("details", "names");
+  d.open = openNames.has(id);
+  d.append(el("summary", null, "Who picked what"));
+  for (const [team, list] of groups) {
+    const row = el("div");
+    row.append(el("b", null, team + " (" + list.length + "): "), document.createTextNode(list.length ? list.map(p => (label ? label(p) : p.name)).join(", ") : "no one"));
+    d.append(row);
+  }
+  d.addEventListener("toggle", () => { if (d.open) openNames.add(id); else openNames.delete(id); });
+  return d;
+}
 
 function players() {
   const out = BUILTIN.map(p => extra[p.id] || p);
@@ -413,10 +451,10 @@ function renderStandings(s) {
   ol.replaceChildren();
   const any = s.bowlsDone + s.poDone > 0, n = s.rows.length;
   for (const o of s.rows) {
-    const li = el("li", "st" + (any && o.rank === 1 ? " lead" : ""));
+    const li = el("li", "st" + (any && o.rank === 1 ? " lead" : "") + (o.p.id === follow ? " me" : "") + (n > BIG ? " compact" : ""));
     li.append(el("div", "rk num", String(o.rank)));
     const mid = el("div");
-    mid.append(el("div", "nm", o.name));
+    mid.append(el("div", "nm", (o.p.id === follow ? "★ " : "") + o.name));
     mid.append(el("div", "dt", o.bw + "–" + o.bl + " bowls · " + o.po + " playoff · max " + o.max));
     if (any) {
       const money = [];
@@ -428,6 +466,19 @@ function renderStandings(s) {
     pt.append(el("b", null, String(o.total)), el("span", null, o.total === 1 ? "point" : "points"));
     li.append(pt);
     ol.append(li);
+  }
+  const sel = $("follow");
+  if (document.activeElement !== sel) {
+    sel.replaceChildren();
+    const none = el("option", null, "No one"); none.value = ""; sel.append(none);
+    for (const o of s.rows.slice().sort((x, y) => x.name.localeCompare(y.name))) { const op = el("option", null, o.name); op.value = o.p.id; sel.append(op); }
+    sel.value = s.rows.some(o => o.p.id === follow) ? follow : "";
+  }
+  const mine = s.rows.find(o => o.p.id === follow), me = $("me");
+  me.hidden = !mine;
+  if (mine) {
+    me.replaceChildren(document.createTextNode(mine.name + ": " + (mine.tied > 1 ? "tied for " : "") + ord(mine.rank) + " of " + n + " with " + mine.total + (mine.total === 1 ? " point" : " points")));
+    me.append(el("small", null, mine.bw + "–" + mine.bl + " on bowls · " + mine.po + " playoff points · can still reach " + mine.max));
   }
   $("st-actions").hidden = !canEdit;
   $("progress").textContent = n + " entries · " + s.bowlsDone + " of " + BOWLS.length + " bowls final · " + s.poDone + " of " + PO.length + " playoff games final";
@@ -477,12 +528,14 @@ function renderBowls(PL) {
       tm.append(nm);
       if (r) tm.append(el("span", "sc num", String(t === 0 ? r.a : r.b)));
       side.append(tm);
-      const who = PL.filter(p => p.bowl[k] === String(t)).map(p => p.name);
-      side.append(el("div", "who", (c === t ? "✓ " : "") + (who.length ? who.join(", ") : "No one")));
+      const who = PL.filter(p => p.bowl[k] === String(t));
+      if (who.some(p => p.id === follow)) side.classList.add("mine");
+      side.append(el("div", "who", (c === t ? "✓ " : "") + whoText(who, PL.length)));
       if (c === t) side.setAttribute("aria-label", g[3 + t] + " covered the spread");
       sides.append(side);
     }
     card.append(sides);
+    if (PL.length > BIG) card.append(namesBox(g[0], [0, 1].map(t => [g[3 + t], PL.filter(p => p.bowl[k] === String(t))])));
     box.append(card);
   });
   if (!shown) box.append(el("p", "empty", f === "final" ? "No bowl results yet." : "Every bowl game has a result."));
@@ -504,17 +557,21 @@ function renderPlayoff(s, PL) {
       card.append(mu);
     }
     const grps = el("div", "grps");
+    const label = g.id === "f" ? p => p.name + (p.tb !== null ? " (" + p.tb + ")" : "") : null;
+    const all = [];
     for (const team of allC(g).concat("")) {
       const who = PL.filter(p => p.po[j] === team);
       if (!who.length) continue;
+      all.push([team || "No pick", who]);
       const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
-      const row = el("div", "grp" + cls);
+      const row = el("div", "grp" + cls + (who.some(p => p.id === follow) ? " mine" : ""));
       row.append(el("b", null, team || "No pick"));
-      row.append(el("span", null, who.map(p => p.name + (g.id === "f" && p.tb !== null ? " (" + p.tb + ")" : "")).join(", ")));
+      row.append(el("span", null, whoText(who, PL.length, label)));
       if (team && cls === " out") row.title = team + " is eliminated";
       grps.append(row);
     }
     card.append(grps);
+    if (PL.length > BIG) card.append(namesBox(g.id, all, label));
     box.append(card);
   });
 }
@@ -622,6 +679,13 @@ document.querySelectorAll(".filters button").forEach(b => b.addEventListener("cl
   renderBowls(players());
   $("scroll").scrollTop = 0;
 }));
+
+$("follow").addEventListener("change", ev => {
+  follow = ev.target.value;
+  try { localStorage.setItem("pickem.follow", follow); } catch (e) {}
+  ev.target.blur();
+  render();
+});
 
 // ---------- Tabs and menu ----------
 const VIEWS = ["standings", "bowls", "playoff"];
