@@ -736,18 +736,23 @@ function poCard(x, PL, s) {
   if (mu.childNodes.length) card.append(mu);
   const grps = el("div", "grps");
   const label = g.id === "f" ? p => p.name + (p.tb !== null ? " (" + p.tb + ")" : "") : null;
-  const all = [];
+  const all = [], alive = r ? [r.w] : cands(g, E), spare = [];
   for (const team of allC(g).concat("")) {
     const who = PL.filter(p => p.po[j] === team);
-    if (!who.length) continue;
+    // list every school that can still be in this game, picked or not; with a long list, tuck the unpicked ones into one line
+    if (!who.length) {
+      if (!team || !alive.includes(team)) continue;
+      if (alive.length > 3) { spare.push(team); continue; }
+    }
     all.push([team || "No pick", who]);
     const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
     const row = el("div", "grp" + cls + (who.some(isF) ? " mine" : ""));
     row.append(el("b", null, team || "No pick"));
-    row.append(el("span", null, whoText(who, PL.length, label)));
-    if (team && cls === " out") row.title = team + " is eliminated";
+    row.append(el("span", null, who.length ? whoText(who, PL.length, label) : "No one"));
+    if (team && cls === " out") { row.title = team + " is eliminated"; row.querySelector("span").textContent += " · eliminated"; }
     grps.append(row);
   }
+  if (spare.length) grps.append(el("div", "gsub", "Also still possible, no picks: " + spare.join(", ")));
   card.append(grps);
   if (PL.length > BIG) card.append(namesBox(g.id, all, label));
   return card;
