@@ -50,7 +50,7 @@ button{cursor:pointer}
 <style>
 .sub{margin:0 0 8px;color:var(--muted);font-size:.85rem}
 #standings{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.st{display:grid;grid-template-columns:34px 1fr auto;column-gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.st{cursor:pointer;display:grid;grid-template-columns:34px 1fr auto 10px;column-gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .st.lead{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
 .st .rk{font-size:1.6rem;font-weight:700;color:var(--muted);text-align:center;line-height:1}
 .st.lead .rk{color:var(--accent)}
@@ -79,6 +79,7 @@ button{cursor:pointer}
 </style>
 <section class="view" id="v-standings" aria-label="Standings">
   <p class="sub" id="progress"></p>
+  <p class="sub">Tap a name to see that person's picks.</p>
   <button type="button" class="followbtn" id="follow-btn">Choose people to follow</button>
   <div id="me" hidden></div>
   <ol id="standings"></ol>
@@ -90,8 +91,10 @@ button{cursor:pointer}
 </section>
 
 <style>
-.filters{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:2px 0 8px;z-index:2}
-.filters button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 8px;font-size:.88rem;min-height:36px}
+.gtop{position:sticky;top:0;background:var(--bg);padding:2px 0 8px;z-index:2;display:flex;flex-direction:column;gap:6px}
+#find{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;width:100%}
+.filters{display:flex;gap:6px}
+.filters button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 4px;font-size:.84rem;min-height:36px;white-space:nowrap}
 .filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .list{display:flex;flex-direction:column;gap:6px}
 .rd{margin:8px 0 0;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -111,6 +114,8 @@ button{cursor:pointer}
 .side.miss{opacity:.7}
 .side .tm{display:flex;justify-content:space-between;gap:6px;align-items:baseline;font-weight:600;line-height:1.2}
 .side .tm small{font-weight:500;color:var(--muted);font-size:.78rem;white-space:nowrap}
+.side .tm small.neg,.neg{color:var(--bad);font-weight:600}
+.side .tm small.pos,.pos{color:var(--good);font-weight:600}
 .side .tm .sc{font-size:1.3rem;font-weight:700;line-height:1}
 .side .who{font-size:.82rem;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
 .side.cov .who{color:var(--good);font-weight:600}
@@ -120,17 +125,6 @@ button{cursor:pointer}
 .names div{margin-top:4px;overflow-wrap:anywhere}
 .names b{color:var(--ink);font-weight:600}
 .empty{color:var(--muted);padding:12px 0}
-</style>
-<section class="view" id="v-bowls" aria-label="Bowl games" hidden>
-  <div class="filters" role="group" aria-label="Show bowl games">
-    <button type="button" data-f="open" data-l="Upcoming" aria-pressed="false">Upcoming</button>
-    <button type="button" data-f="final" data-l="Final" aria-pressed="false">Final</button>
-    <button type="button" data-f="all" data-l="All" aria-pressed="false">All</button>
-  </div>
-  <div class="list" id="bowls"></div>
-</section>
-
-<style>
 .mu{font-weight:600;font-size:.95rem}
 .mu .w{color:var(--good)}
 .grps{display:flex;flex-direction:column;gap:4px}
@@ -143,15 +137,27 @@ button{cursor:pointer}
 .grp.no span{color:var(--bad)}
 .grp.out b{text-decoration:line-through;color:var(--muted)}
 .grp.mine{box-shadow:inset 0 0 0 2px var(--accent)}
+.kind{display:inline-block;font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:4px;margin-right:6px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
+.kind.po{background:var(--gold);border-color:var(--gold);color:var(--bg)}
+.lead-in{margin:0 0 4px;color:var(--muted);font-size:.9rem}
 </style>
-<section class="view" id="v-playoff" aria-label="Playoff bracket" hidden>
-  <div class="list" id="playoff"></div>
+<section class="view" id="v-games" aria-label="Games" hidden>
+  <div class="gtop">
+    <input type="search" id="find" placeholder="Find a team or bowl" aria-label="Find a team or bowl" autocomplete="off">
+    <div class="filters" role="group" aria-label="Show games">
+      <button type="button" data-f="today" data-l="Today" aria-pressed="false">Today</button>
+      <button type="button" data-f="open" data-l="Upcoming" aria-pressed="false">Upcoming</button>
+      <button type="button" data-f="final" data-l="Final" aria-pressed="false">Final</button>
+      <button type="button" data-f="all" data-l="All" aria-pressed="false">All</button>
+    </div>
+  </div>
+  <div class="list" id="games"></div>
 </section>
 
 </main>
 
 <style>
-.tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(2,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
 .tabs button{background:none;border:0;border-top:3px solid transparent;min-height:52px;font:600 1.05rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .tabs button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
 #menu{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:8}
@@ -170,8 +176,7 @@ button{cursor:pointer}
 </style>
 <nav class="tabs" aria-label="Sections">
   <button type="button" data-v="standings" aria-current="page">Standings</button>
-  <button type="button" data-v="bowls">Bowls</button>
-  <button type="button" data-v="playoff">Playoff</button>
+  <button type="button" data-v="games">Games</button>
 </nav>
 <style>
 #fpick{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:8}
@@ -184,6 +189,32 @@ button{cursor:pointer}
 .fopt input{width:20px;height:20px;accent-color:var(--accent);flex:none}
 #fpick .row{display:flex;gap:8px}
 </style>
+<style>
+#person{position:fixed;inset:0;background:var(--bg);z-index:7;overflow:auto}
+#person[hidden]{display:none}
+#person .wrap{max-width:640px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:10px}
+#person .ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:4px 0}
+#person h3{margin:0;font:700 1.7rem/1.1 var(--display);text-transform:uppercase}
+#person .psum{margin:0;color:var(--muted);font-size:.9rem}
+#person .prow{display:flex;gap:8px}
+#p-list{display:flex;flex-direction:column;gap:4px}
+.pick{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.pick b{font-weight:600}
+.pick small{grid-column:1;color:var(--muted);font-size:.78rem}
+.pick .mk{grid-row:1/3;grid-column:2;font-weight:600;font-size:.9rem;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.pick .mk.ok{background:var(--good-bg);color:var(--good)}
+.pick .mk.no{background:var(--bad-bg);color:var(--bad)}
+.pick .mk.live{background:var(--bad);color:#fff}
+.pick .mk.out{color:var(--muted);text-decoration:line-through}
+</style>
+<div id="person" hidden>
+  <div class="wrap">
+    <div class="ptop"><h3 id="p-name"></h3><button type="button" class="edit" id="p-close">Close</button></div>
+    <p class="psum" id="p-sum"></p>
+    <div class="prow"><button type="button" class="big" id="p-follow">Follow</button><button type="button" class="big" id="p-edit" hidden>Edit picks</button></div>
+    <div id="p-list"></div>
+  </div>
+</div>
 <div id="fpick" hidden>
   <div class="card" role="dialog" aria-label="Choose people to follow">
     <h3>Follow</h3>
@@ -455,6 +486,7 @@ let saved = {};               // the entries that are in the shared store right 
 let db = null, ask = null;    // shared store and Claude, once they answer
 let canEdit = false;
 let filter = "";           // "" = pick a sensible default
+let find = "";             // text typed into "Find a team"
 let view = "standings";
 let open = null;              // id of the game being edited
 let draft = {};
@@ -517,6 +549,12 @@ function renderStandings(s) {
     const pt = el("div", "pt num");
     pt.append(el("b", null, String(o.total)), el("span", null, o.total === 1 ? "point" : "points"));
     li.append(pt);
+    li.append(el("span", "dt", "›"));
+    li.tabIndex = 0;
+    li.setAttribute("role", "button");
+    li.setAttribute("aria-label", "See picks for " + o.name);
+    li.addEventListener("click", () => openPerson(o.p.id));
+    li.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); openPerson(o.p.id); } });
     ol.append(li);
   }
   const mine = s.rows.filter(o => isF(o.p)), me = $("me");
@@ -533,9 +571,10 @@ function renderStandings(s) {
   $("progress").textContent = n + " entries · " + s.bowlsDone + " of " + BOWLS.length + " bowls final · " + s.poDone + " of " + PO.length + " playoff games final";
 }
 
-function head(id, label, sub, done, liveText) {
+function head(id, label, sub, done, liveText, badge, po) {
   const hd = el("div", "hd");
   const wh = el("div", "wh");
+  if (badge) wh.append(el("span", "kind" + (po ? " po" : ""), badge));
   wh.append(el("b", null, label));
   if (sub) wh.append(document.createTextNode(" · " + sub));
   hd.append(wh);
@@ -550,92 +589,167 @@ function head(id, label, sub, done, liveText) {
   return hd;
 }
 
-function renderBowls(PL) {
-  const box = $("bowls");
+// Every game, bowls and playoff together, in kickoff order.
+const MON = { Dec: [2026, 11], Jan: [2027, 0] };
+function gameTime(date, id) {
+  const m = /(\w{3}) (\d+)$/.exec(date), t = /(\d+):(\d+) (AM|PM)/.exec(TV[id] ? TV[id][0] : "12:00 PM");
+  return Date.UTC(MON[m[1]][0], MON[m[1]][1], +m[2], (+t[1] % 12) + (t[3] === "PM" ? 12 : 0), +t[2]);
+}
+const GAMES = BOWLS.map((g, k) => ({ id: g[0], po: false, k, g, date: g[1], at: gameTime(g[1], g[0]) }))
+  .concat(PO.map((g, k) => ({ id: g.id, po: true, k, g, date: g.date, at: gameTime(g.date, g.id) })))
+  .sort((x, y) => x.at - y.at);
+const poName = g => (g.teams ? g.name.replace(/No\. \d+ /g, "") : g.name);
+const isLive = id => !E[id] && LIVE[id] && LIVE[id].state === "in";
+function todayET() {
+  try { return new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }); }
+  catch (e) { return ""; }
+}
+
+function bowlCard(x, PL) {
+  const g = x.g, k = x.k, r = E[g[0]];
+  const lv = isLive(g[0]) ? LIVE[g[0]] : null;
+  const card = el("article", "g");
+  card.append(head(g[0], g[2], when(g[0]), !!r, lv ? "Live · " + lv.detail : "", "Bowl", false));
+  const sides = el("div", "sides");
+  const c = r ? cover(g, r) : -1, lc = lv ? cover(g, lv) : -1;
+  for (const t of [0, 1]) {
+    const side = el("div", "side" + (c === t ? " cov" : c >= 0 ? " miss" : lc === t ? " ahead" : ""));
+    const tm = el("div", "tm");
+    const nm = el("span", null, g[3 + t] + " ");
+    nm.append(el("small", g[5] === t ? "neg" : "pos", (g[5] === t ? "−" : "+") + g[6]));
+    tm.append(nm);
+    if (r || lv) tm.append(el("span", "sc num", String(t === 0 ? (r || lv).a : (r || lv).b)));
+    side.append(tm);
+    const who = PL.filter(p => p.bowl[k] === String(t));
+    if (who.some(isF)) side.classList.add("mine");
+    side.append(el("div", "who", (c === t ? "✓ " : "") + whoText(who, PL.length)));
+    if (c === t) side.setAttribute("aria-label", g[3 + t] + " covered the spread");
+    sides.append(side);
+  }
+  card.append(sides);
+  if (lv) card.append(el("div", "livecap", g[3 + lc] + " is covering the spread right now"));
+  if (PL.length > BIG) card.append(namesBox(g[0], [0, 1].map(t => [g[3 + t], PL.filter(p => p.bowl[k] === String(t))])));
+  return card;
+}
+
+function poCard(x, PL, s) {
+  const g = x.g, j = x.k, r = E[g.id];
+  const lv = isLive(g.id) && LIVE[g.id].t ? LIVE[g.id] : null;
+  const card = el("article", "g");
+  card.append(head(g.id, poName(g), when(g.id), !!r, lv ? "Live · " + lv.detail : "", "Playoff · " + g.pts + " pts", true));
+  const mu = el("div", "mu");
+  if (r) {
+    mu.append(el("span", "w", r.w + " won"));
+    if (g.id === "f" && typeof r.total === "number") mu.append(document.createTextNode(" · " + r.total + " total points"));
+  } else if (lv) mu.textContent = lv.t[0].n + " " + lv.t[0].s + ", " + lv.t[1].n + " " + lv.t[1].s;
+  else if (!g.teams) mu.textContent = (g.seed ? [g.seed] : []).concat(g.from.map(f => E[f] ? E[f].w : POX[f].teams ? cands(POX[f], E).join(" / ") : POX[f].name + " winner")).join(" vs ");
+  if (mu.childNodes.length) card.append(mu);
+  const grps = el("div", "grps");
+  const label = g.id === "f" ? p => p.name + (p.tb !== null ? " (" + p.tb + ")" : "") : null;
+  const all = [];
+  for (const team of allC(g).concat("")) {
+    const who = PL.filter(p => p.po[j] === team);
+    if (!who.length) continue;
+    all.push([team || "No pick", who]);
+    const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
+    const row = el("div", "grp" + cls + (who.some(isF) ? " mine" : ""));
+    row.append(el("b", null, team || "No pick"));
+    row.append(el("span", null, whoText(who, PL.length, label)));
+    if (team && cls === " out") row.title = team + " is eliminated";
+    grps.append(row);
+  }
+  card.append(grps);
+  if (PL.length > BIG) card.append(namesBox(g.id, all, label));
+  return card;
+}
+
+function renderGames(PL, s) {
+  const box = $("games");
   box.replaceChildren();
-  const done = BOWLS.filter(g => E[g[0]]).length, left = BOWLS.length - done;
-  const f = filter || (left ? "open" : "all");
-  const counts = { open: left, final: done, all: BOWLS.length };
+  const today = todayET();
+  const todays = GAMES.filter(x => x.date === today || isLive(x.id));
+  const done = GAMES.filter(x => E[x.id]).length;
+  const f = filter || (todays.length ? "today" : "open");
+  const counts = { today: todays.length, open: GAMES.length - done, final: done, all: GAMES.length };
   document.querySelectorAll(".filters button").forEach(b => {
-    b.setAttribute("aria-pressed", String(b.dataset.f === f));
+    b.setAttribute("aria-pressed", String(!find && b.dataset.f === f));
     b.textContent = b.dataset.l + " " + counts[b.dataset.f];
   });
-  let date = "", shown = 0;
-  BOWLS.forEach((g, k) => {
-    const r = E[g[0]];
-    const lv = !r && LIVE[g[0]] && LIVE[g[0]].state === "in" ? LIVE[g[0]] : null;
-    if ((f === "final" && !r) || (f === "open" && r)) return;
-    shown++;
-    if (g[1] !== date) { date = g[1]; box.append(el("p", "rd", date)); }
-    const card = el("article", "g");
-    card.append(head(g[0], g[2], when(g[0]), !!r, lv ? "Live · " + lv.detail : ""));
-    const sides = el("div", "sides");
-    const c = r ? cover(g, r) : -1, lc = lv ? cover(g, lv) : -1;
-    for (const t of [0, 1]) {
-      const side = el("div", "side" + (c === t ? " cov" : c >= 0 ? " miss" : lc === t ? " ahead" : ""));
-      const tm = el("div", "tm");
-      const nm = el("span", null, g[3 + t] + " ");
-      if (g[5] === t) nm.append(el("small", null, "−" + g[6]));
-      tm.append(nm);
-      if (r || lv) tm.append(el("span", "sc num", String(t === 0 ? (r || lv).a : (r || lv).b)));
-      side.append(tm);
-      const who = PL.filter(p => p.bowl[k] === String(t));
-      if (who.some(isF)) side.classList.add("mine");
-      side.append(el("div", "who", (c === t ? "✓ " : "") + whoText(who, PL.length)));
-      if (c === t) side.setAttribute("aria-label", g[3 + t] + " covered the spread");
-      sides.append(side);
+  const q = find.trim().toLowerCase();
+  let list, lead = "";
+  if (q) {
+    list = GAMES.filter(x => (x.po ? cands(x.g, E).concat(x.g.name) : [x.g[3], x.g[4], x.g[2]]).some(n => n.toLowerCase().includes(q)));
+    lead = list.length ? "" : "No game matches “" + find.trim().slice(0, 30) + "”.";
+  } else if (f === "today") {
+    list = todays;
+    if (!list.length) {
+      const next = GAMES.find(x => !E[x.id]);
+      list = next ? GAMES.filter(x => x.date === next.date) : [];
+      lead = next ? "No games today. Next up:" : "Every game has been played.";
     }
-    card.append(sides);
-    if (lv) card.append(el("div", "livecap", g[3 + lc] + " is covering the spread right now"));
-    if (PL.length > BIG) card.append(namesBox(g[0], [0, 1].map(t => [g[3 + t], PL.filter(p => p.bowl[k] === String(t))])));
-    box.append(card);
-  });
-  if (!shown) box.append(el("p", "empty", f === "final" ? "No bowl results yet." : "Every bowl game has a result."));
+  } else if (f === "open") { list = GAMES.filter(x => !E[x.id]); if (!list.length) lead = "Every game has been played."; }
+  else if (f === "final") { list = GAMES.filter(x => E[x.id]).reverse(); if (!list.length) lead = "No results yet."; }
+  else list = GAMES;
+  if (lead) box.append(el("p", "lead-in", lead));
+  let date = "";
+  for (const x of list) {
+    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date + (date === today ? " · Today" : ""))); }
+    box.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
+  }
 }
 
-function renderPlayoff(s, PL) {
-  const box = $("playoff");
+// One person's picks, game by game.
+let personId = "";
+function drawPerson() {
+  const s = lastS, o = s && s.rows.find(r => r.p.id === personId);
+  if (!o) { closePerson(); return; }
+  const p = o.p, n = s.rows.length;
+  $("p-name").textContent = o.name;
+  $("p-sum").textContent = (o.tied > 1 ? "Tied for " : "") + ord(o.rank) + " of " + n + " · " + o.total + (o.total === 1 ? " point" : " points") + " · " + o.bw + "–" + o.bl + " on bowls · " + o.po + " playoff · can still reach " + o.max + (p.tb !== null ? " · tiebreaker " + p.tb : "");
+  $("p-follow").textContent = isF(p) ? "Following ★ · Stop" : "Follow";
+  $("p-edit").hidden = !canEdit;
+  const box = $("p-list");
   box.replaceChildren();
-  let rd = "";
-  PO.forEach((g, j) => {
-    if (g.rd !== rd) { rd = g.rd; box.append(el("p", "rd", rd + " · " + g.pts + " points each")); }
-    const r = E[g.id];
-    const lv = !r && LIVE[g.id] && LIVE[g.id].state === "in" && LIVE[g.id].t ? LIVE[g.id] : null;
-    const card = el("article", "g");
-    card.append(head(g.id, g.teams ? g.name.replace(/No\. \d+ /g, "") : g.name, g.date + " · " + when(g.id), !!r, lv ? "Live · " + lv.detail : ""));
-    if (lv) card.append(el("div", "mu", lv.t[0].n + " " + lv.t[0].s + ", " + lv.t[1].n + " " + lv.t[1].s));
-    if (r) {
-      const mu = el("div", "mu");
-      mu.append(el("span", "w", r.w + " won"));
-      if (g.id === "f" && typeof r.total === "number") mu.append(document.createTextNode(" · " + r.total + " total points"));
-      card.append(mu);
+  let date = "";
+  for (const x of GAMES) {
+    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date)); }
+    const g = x.g, r = E[x.id], lv = isLive(x.id) ? LIVE[x.id] : null;
+    const row = el("div", "pick");
+    let main, sub, mk = "", cls = "", sp = "", spCls = "";
+    if (!x.po) {
+      const ch = p.bowl[x.k], pick = ch === "-" ? -1 : +ch;
+      main = pick < 0 ? "No pick" : g[3 + pick];
+      if (pick >= 0) { sp = (g[5] === pick ? "−" : "+") + g[6]; spCls = g[5] === pick ? "neg" : "pos"; }
+      sub = g[2] + (pick < 0 ? " · " + g[3] + " vs " + g[4] : " · vs " + g[4 - pick]);
+      if (r) { const hit = pick >= 0 && cover(g, r) === pick; mk = hit ? "✓ +1" : "✗"; cls = hit ? "ok" : "no"; sub += " · " + r.a + "–" + r.b; }
+      else if (lv) { mk = "Live " + lv.a + "–" + lv.b; cls = "live"; }
+    } else {
+      const pick = p.po[x.k];
+      main = pick || "No pick";
+      sub = "Playoff · " + poName(g) + " · " + g.pts + " pts";
+      if (r) { const hit = pick === r.w; mk = hit ? "✓ +" + g.pts : "✗"; cls = hit ? "ok" : "no"; if (!hit) sub += " · " + r.w + " won"; }
+      else if (pick && s.dead.has(pick)) { mk = "Out"; cls = "out"; }
+      else if (lv) { mk = "Live"; cls = "live"; }
     }
-    const grps = el("div", "grps");
-    const label = g.id === "f" ? p => p.name + (p.tb !== null ? " (" + p.tb + ")" : "") : null;
-    const all = [];
-    for (const team of allC(g).concat("")) {
-      const who = PL.filter(p => p.po[j] === team);
-      if (!who.length) continue;
-      all.push([team || "No pick", who]);
-      const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
-      const row = el("div", "grp" + cls + (who.some(isF) ? " mine" : ""));
-      row.append(el("b", null, team || "No pick"));
-      row.append(el("span", null, whoText(who, PL.length, label)));
-      if (team && cls === " out") row.title = team + " is eliminated";
-      grps.append(row);
-    }
-    card.append(grps);
-    if (PL.length > BIG) card.append(namesBox(g.id, all, label));
-    box.append(card);
-  });
+    const bEl = el("b", null, main);
+    if (sp) bEl.append(" ", el("span", spCls, sp));
+    row.append(bEl);
+    if (mk) row.append(el("span", "mk " + cls, mk));
+    row.append(el("small", null, sub));
+    box.append(row);
+  }
 }
+function openPerson(id) { personId = id; $("person").hidden = false; drawPerson(); $("person").scrollTop = 0; }
+function closePerson() { personId = ""; $("person").hidden = true; }
 
+let lastS = null;
 function render() {
   E = eff();
   const PL = players(), s = score(E, PL);
+  lastS = s;
   renderStandings(s);
-  renderPlayoff(s, PL);
-  renderBowls(PL);
+  renderGames(PL, s);
+  if (personId) drawPerson();
 }
 
 // ---------- Entering a result ----------
@@ -855,13 +969,23 @@ $("sheet-form").addEventListener("submit", ev => {
 $("sheet-clear").addEventListener("click", () => { if (canEdit && open) { const id = open; write(() => store.delResult(id), closeSheet, sheetError, $("sheet-save")); } });
 $("sheet-cancel").addEventListener("click", closeSheet);
 $("sheet").addEventListener("click", ev => { if (ev.target === $("sheet")) closeSheet(); });
-addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (!$("fpick").hidden) closeFollow(); else if (!$("menu").hidden) closeMenu(); } });
+addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (personId) closePerson(); else if (!$("fpick").hidden) closeFollow(); else if (!$("menu").hidden) closeMenu(); } });
 
 document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
   filter = b.dataset.f;
-  renderBowls(players());
+  find = ""; $("find").value = "";
+  render();
   $("scroll").scrollTop = 0;
 }));
+$("find").addEventListener("input", ev => { find = ev.target.value; if (lastS) renderGames(players(), lastS); });
+$("p-close").addEventListener("click", closePerson);
+$("p-follow").addEventListener("click", () => {
+  if (!personId) return;
+  follows = follows.includes(personId) ? follows.filter(x => x !== personId) : follows.concat(personId);
+  saveFollows();
+  render();
+});
+$("p-edit").addEventListener("click", () => { const id = personId; closePerson(); openEntry(id); });
 
 function openFollow() {
   const box = $("f-list");
@@ -888,8 +1012,9 @@ $("f-clear").addEventListener("click", () => { follows = []; saveFollows(); rend
 $("fpick").addEventListener("click", ev => { if (ev.target === $("fpick")) closeFollow(); });
 
 // ---------- Tabs and menu ----------
-const VIEWS = ["standings", "bowls", "playoff"];
+const VIEWS = ["standings", "games"];
 function show(v, quiet) {
+  if (v === "bowls" || v === "playoff") v = "games";
   if (!VIEWS.includes(v)) v = "standings";
   view = v;
   for (const x of VIEWS) $("v-" + x).hidden = x !== v;
