@@ -269,6 +269,47 @@ button{cursor:pointer}
 .pick .mk.live{background:var(--bad);color:#fff}
 .pick .mk.out{color:var(--muted);text-decoration:line-through}
 </style>
+<style>
+.tn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:3px}
+.tn:hover{text-decoration-color:var(--accent)}
+#team{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9;display:flex;align-items:flex-start;justify-content:center;padding:calc(72px + env(safe-area-inset-top,0px)) 20px calc(72px + env(safe-area-inset-bottom,0px))}
+#team[hidden]{display:none}
+#team .wrap{width:100%;max-width:540px;max-height:100%;overflow-y:auto;background:var(--bg);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:4px 14px 16px;display:flex;flex-direction:column;gap:10px}
+#team .ptop{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:10px 0 6px;z-index:1}
+#team h3{margin:0;flex:1;min-width:0;font:700 1.6rem/1.1 var(--display);text-transform:uppercase}
+#team .tsub{margin:0;color:var(--muted);font-size:.9rem}
+#team .rd{margin:4px 0 0}
+.tbadge{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:700 1rem/1 var(--display);letter-spacing:.03em;background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+.tstake{display:flex;flex-direction:column;gap:4px}
+.tstake .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.92rem}
+.tstake .row.mine{box-shadow:inset 0 0 0 2px var(--accent)}
+.tstake .row b{font-weight:600}
+.tstake .row small{display:block;color:var(--muted);font-size:.8rem}
+.tstake .row .amt{flex:none;font-weight:700;white-space:nowrap}
+.tstake .row .amt.ok{color:var(--good)}
+.tstake .row .amt.out{color:var(--muted);text-decoration:line-through}
+.tif{display:flex;gap:6px}
+.tif button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 4px;font-size:.84rem;min-height:38px}
+.tif button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.twhat{display:flex;flex-direction:column;gap:4px}
+.twhat .row{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto auto;gap:8px;align-items:baseline;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:.95rem}
+.twhat .row.mine{box-shadow:inset 0 0 0 2px var(--accent)}
+.twhat .row .rk{color:var(--muted);font-weight:600}
+.twhat .row b{font-weight:600;overflow-wrap:anywhere}
+.twhat .row .mv{font-size:.8rem;font-weight:700;white-space:nowrap}
+.twhat .row .mv.up{color:var(--good)}
+.twhat .row .mv.dn{color:var(--bad)}
+.twhat .row .pt{font-weight:700;white-space:nowrap}
+.twhat .row .pt em{font-style:normal;color:var(--good);font-size:.82rem;margin-left:4px}
+.tnote{margin:0;color:var(--muted);font-size:.82rem}
+</style>
+<div id="team" hidden>
+  <div class="wrap" role="dialog" aria-label="School">
+    <div class="ptop"><span class="tbadge" id="t-badge" aria-hidden="true"></span><h3 id="t-name"></h3><button type="button" class="xbtn" id="t-close" aria-label="Close">✕</button></div>
+    <p class="tsub" id="t-sub"></p>
+    <div id="t-body" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
 <div id="person" hidden>
   <div class="wrap">
     <div class="ptop"><h3 id="p-name"></h3><button type="button" class="xbtn" id="p-close" aria-label="Close">✕</button></div>
@@ -724,6 +765,8 @@ function todayET() {
   catch (e) { return ""; }
 }
 
+// A school's name as a button that opens its card.
+function tn(team) { const b = el("button", "tn", team); b.type = "button"; b.dataset.team = team; return b; }
 function bowlCard(x, PL) {
   const g = x.g, k = x.k, r = E[g[0]];
   const lv = isLive(g[0]) ? LIVE[g[0]] : null;
@@ -734,7 +777,8 @@ function bowlCard(x, PL) {
   for (const t of [0, 1]) {
     const side = el("div", "side" + (c === t ? " cov" : c >= 0 ? " miss" : lc === t ? " ahead" : ""));
     const tm = el("div", "tm");
-    const nm = el("span", null, g[3 + t] + " ");
+    const nm = el("span");
+    nm.append(tn(g[3 + t]), " ");
     if (g[5] === t) nm.append(el("small", "neg", "−" + g[6])); // the sheet prints a spread on the favorite only
     tm.append(nm);
     if (r || lv) tm.append(el("span", "sc num", String(t === 0 ? (r || lv).a : (r || lv).b)));
@@ -768,7 +812,7 @@ function poCard(x, PL, s) {
       all.push([team, who]);
       const side = el("div", "side" + (r ? (won ? " cov" : " miss") : ""));
       const tm = el("div", "tm");
-      tm.append(el("span", null, team));
+      tm.append(tn(team));
       let sc = null;
       if (r && r.ws != null) sc = won ? r.ws : r.ls;
       else if (lv) { const t = lv.t.find(x => x.n === team); if (t) sc = t.s; }
@@ -803,7 +847,7 @@ function poCard(x, PL, s) {
         all.push([sl.team, who]);
         const side = el("div", "side" + (who.some(isF) ? " mine" : ""));
         const tm = el("div", "tm");
-        tm.append(el("span", null, sl.team));
+        tm.append(tn(sl.team));
         side.append(tm, el("div", "who", whoText(who, PL.length, label)));
         sides.append(side);
         continue;
@@ -817,7 +861,8 @@ function poCard(x, PL, s) {
         if (!who.length && sl.opts.length > 3) { quiet.push(team); continue; }
         all.push([team, who]);
         const o = el("div", "maybe" + (who.some(isF) ? " mine" : ""));
-        o.append(el("b", null, team), el("span", null, who.length ? whoText(who, PL.length, label) : "No one"));
+        const nb = el("b"); nb.append(tn(team));
+        o.append(nb, el("span", null, who.length ? whoText(who, PL.length, label) : "No one"));
         opts.append(o);
       }
       box.append(opts);
@@ -935,6 +980,108 @@ $("scroll").addEventListener("scroll", () => {
   });
 }, { passive: true });
 
+// School card: who has this school, what is riding on it, and how the standings move if it wins or loses.
+let teamName = "", teamIf = "";
+function initials(name) {
+  const w = name.replace(/[()]/g, "").split(/\s+/).filter(Boolean);
+  return (w.length > 1 ? w.map(x => x[0]).join("") : name.slice(0, 3)).slice(0, 3).toUpperCase();
+}
+function inkOn(hex) { const n = parseInt(hex.slice(1), 16), l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l > 0.6 ? "#111" : "#fff"; }
+function drawTeam() {
+  const s = lastS, team = teamName;
+  if (!s || !team) { closeTeam(); return; }
+  const PL = s.rows.map(o => o.p);
+  $("t-name").textContent = team;
+  const badge = $("t-badge"), col = TEAMCOL[team];
+  badge.textContent = initials(team);
+  badge.style.background = col || ""; badge.style.borderColor = col || ""; badge.style.color = col ? inkOn(col) : "";
+  const body = $("t-body");
+  body.replaceChildren();
+  const bx = BOWLS.findIndex(g => g[3] === team || g[4] === team);
+  let next = null, hyp = null, verbs = ["wins", "loses"], sub = "";
+  const rows = [];   // [person, small text, amount text, class]
+  if (bx >= 0) {
+    const g = BOWLS[bx], t = g[3] === team ? 0 : 1, r = E[g[0]], lv = isLive(g[0]) ? LIVE[g[0]] : null;
+    sub = g[2] + " · " + g[1] + (when(g[0]) ? " · " + when(g[0]) : "") + " · vs " + g[4 - t] + " · " + g[3 + g[5]] + " −" + g[6];
+    if (r) sub += " · Final " + r.a + "–" + r.b + (cover(g, r) === t ? " · covered" : " · did not cover");
+    else if (lv) sub += " · Live " + lv.a + "–" + lv.b;
+    verbs = ["covers", "doesn't cover"];
+    if (!r) { next = g[2]; hyp = { win: { [g[0]]: t === 0 ? { a: 60, b: 0 } : { a: 0, b: 60 } }, lose: { [g[0]]: t === 0 ? { a: 0, b: 60 } : { a: 60, b: 0 } } }; }
+    for (const p of PL) {
+      if (p.bowl[bx] !== String(t)) continue;
+      const hit = r && cover(g, r) === t;
+      rows.push([p, g[2], r ? (hit ? "✓ +1" : "0") : "1 pt", r ? (hit ? "ok" : "out") : ""]);
+    }
+  } else {
+    const games = PO.map((g, j) => ({ g, j })).filter(x => allC(x.g).includes(team));
+    const dead = s.dead.has(team);
+    const nx = dead ? null : games.find(x => !E[x.g.id] && cands(x.g, E).includes(team));
+    if (dead) { const lost = games.find(x => E[x.g.id] && E[x.g.id].w !== team && cands(x.g, Object.assign({}, E, { [x.g.id]: undefined })).includes(team)); sub = "Eliminated" + (lost ? " in " + poName(lost.g) : "") + " · picks on " + team + " score 0 from here"; }
+    else if (nx) {
+      const g = nx.g, others = cands(g, E).filter(x => x !== team);
+      sub = "Next: " + poName(g) + " · " + g.date + (when(g.id) ? " · " + when(g.id) : "") + " · " + g.pts + " pts" + (others.length === 1 ? " · vs " + others[0] : "");
+      const lv = isLive(g.id) && LIVE[g.id].t ? LIVE[g.id] : null;
+      if (lv) sub += " · Live " + lv.t.map(x => x.n + " " + x.s).join(", ");
+      next = poName(g);
+      hyp = { win: { [g.id]: { w: team } } };
+      if (others.length === 1) hyp.lose = { [g.id]: { w: others[0] } };
+    } else sub = "National champion";
+    for (const p of PL) {
+      let won = 0, alive = 0; const parts = [];
+      for (const x of games) {
+        if (p.po[x.j] !== team) continue;
+        const r = E[x.g.id];
+        if (r && r.w === team) { won += x.g.pts; parts.push(poName(x.g) + " ✓"); }
+        else if (r || dead) parts.push(poName(x.g) + " ✗");
+        else { alive += x.g.pts; parts.push(poName(x.g) + " " + x.g.pts); }
+      }
+      if (!parts.length) continue;
+      rows.push([p, parts.join(" · "), (won ? "✓ +" + won : "") + (won && alive ? " · " : "") + (alive ? alive + " riding" : "") || "0", alive ? "" : won ? "ok" : "out"]);
+    }
+  }
+  $("t-sub").textContent = sub;
+  body.append(el("p", "rd", "Who has " + team));
+  const st = el("div", "tstake");
+  if (!rows.length) st.append(el("p", "tnote", "Nobody picked " + team + "."));
+  for (const [p, small, amt, cls] of rows) {
+    const row = el("div", "row" + (isF(p) ? " mine" : ""));
+    const l = el("div"); l.append(el("b", null, (isF(p) ? "★ " : "") + p.name), el("small", null, small));
+    row.append(l, el("span", "amt " + cls, amt));
+    st.append(row);
+  }
+  body.append(st);
+  if (!hyp) return;
+  if (!hyp[teamIf]) teamIf = "";
+  body.append(el("p", "rd", "What if · " + next));
+  const seg = el("div", "tif");
+  for (const [k, label] of [["", "Now"], ["win", "If " + team + " " + verbs[0]], ["lose", "If " + team + " " + verbs[1]]]) {
+    if (k && !hyp[k]) continue;
+    const b = el("button", null, label); b.type = "button"; b.setAttribute("aria-pressed", String(teamIf === k));
+    b.addEventListener("click", () => { teamIf = k; drawTeam(); });
+    seg.append(b);
+  }
+  body.append(seg);
+  const s2 = teamIf ? score(Object.assign({}, E, hyp[teamIf]), PL) : s;
+  const was = Object.fromEntries(s.rows.map(o => [o.p.id, o]));
+  const list = el("div", "twhat");
+  for (const o of s2.rows) {
+    const b4 = was[o.p.id], gain = o.total - b4.total, mv = b4.rank - o.rank;
+    const row = el("div", "row" + (isF(o.p) ? " mine" : ""));
+    const pt = el("span", "pt", o.total + (o.total === 1 ? " pt" : " pts"));
+    if (gain > 0) pt.append(el("em", null, "+" + gain));
+    row.append(el("span", "rk", (o.tied > 1 ? "T" : "") + o.rank), el("b", null, (isF(o.p) ? "★ " : "") + o.name),
+      el("span", "mv" + (mv > 0 ? " up" : mv < 0 ? " dn" : ""), !teamIf || !mv ? "" : (mv > 0 ? "▲ " : "▼ ") + Math.abs(mv)), pt);
+    list.append(row);
+  }
+  body.append(list);
+  if (teamIf) body.append(el("p", "tnote", "A what-if only. Nothing is saved, and the real standings do not change."));
+}
+function openTeam(name) { teamName = name; teamIf = ""; $("team").hidden = false; drawTeam(); document.querySelector("#team .wrap").scrollTop = 0; }
+function closeTeam() { teamName = ""; teamIf = ""; $("team").hidden = true; }
+$("t-close").addEventListener("click", closeTeam);
+$("team").addEventListener("click", ev => { if (ev.target === $("team")) closeTeam(); });
+document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest(".tn"); if (b && b.dataset.team) { ev.stopPropagation(); openTeam(b.dataset.team); } });
+
 // Search popup: schools, bowls and people.
 const SYN = { pitt: "pittsburgh", bama: "alabama", uga: "georgia", nd: "notre dame", "app state": "appalachian state", "miami ohio": "miami (oh)", "ole miss": "ole miss", ndsu: "north dakota state", "la tech": "louisiana tech", fau: "florida atlantic", jmu: "james madison", "penn st": "penn state", championship: "national championship", natty: "national championship" };
 let searching = false;
@@ -1046,6 +1193,7 @@ function render() {
   renderGames(PL, s);
   if (personId) drawPerson();
   if (searching) drawSearch();
+  if (teamName) drawTeam();
   if (wantDate && view === "games") {
     const hd = Array.from(document.querySelectorAll("#games .dayhd")).find(h => h.dataset.d === wantDate);
     if (hd) { activeDate = wantDate; spyHold = Date.now() + 600; $("scroll").scrollTop = Math.max(0, hd.offsetTop - document.querySelector(".gtop").offsetHeight - 6); markDate(true); }
@@ -1181,6 +1329,7 @@ function siteNote() {
 // ESPN's public scoreboard. Games in progress show their score; finished games count in the standings
 // right away, until the saved result in data.json takes over.
 const ALIAS = { "App State": "Appalachian State" };
+const TEAMCOL = {};           // school color by name, when the scoreboard gives one
 function readLive(j) {
   const out = {};
   for (const e of (j && j.events) || []) {
@@ -1188,6 +1337,7 @@ function readLive(j) {
       const cs = e.competitions[0].competitors;
       if (cs.length !== 2) continue;
       const t = cs.map(c => ({ n: ALIAS[c.team.location] || String(c.team.location), s: parseInt(c.score, 10) || 0 }));
+      cs.forEach((c, i) => { if (/^[0-9a-f]{6}$/i.test(c.team.color || "")) TEAMCOL[t[i].n] = "#" + c.team.color; });
       const st = e.status.type, over = st.state === "post" && st.completed === true && t[0].s !== t[1].s;
       const item = { state: String(st.state), detail: String(st.shortDetail || "").slice(0, 30) };
       const g = BOWLS.find(x => (x[3] === t[0].n && x[4] === t[1].n) || (x[3] === t[1].n && x[4] === t[0].n));
@@ -1346,7 +1496,7 @@ $("sheet-form").addEventListener("submit", ev => {
 $("sheet-clear").addEventListener("click", () => { if (canEdit && open) { const id = open; write(() => store.delResult(id), closeSheet, sheetError, $("sheet-save")); } });
 $("sheet-cancel").addEventListener("click", closeSheet);
 $("sheet").addEventListener("click", ev => { if (ev.target === $("sheet")) closeSheet(); });
-addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (personId) closePerson(); else if (searching) closeSearch(); else if (!$("fpick").hidden) closeFollow(); else if (!$("menu").hidden) closeMenu(); } });
+addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (teamName) closeTeam(); else if (personId) closePerson(); else if (searching) closeSearch(); else if (!$("fpick").hidden) closeFollow(); else if (!$("menu").hidden) closeMenu(); } });
 
 document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
   filter = b.dataset.f;
