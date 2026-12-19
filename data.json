@@ -80,6 +80,24 @@
     "Georgia"
    ],
    "tb": 49
+  },
+  "pcolin": {
+   "name": "Colin",
+   "bowl": "------------------------------------",
+   "po": [
+    "Indiana",
+    "Iowa",
+    "Texas",
+    "Texas Tech",
+    "Texas Tech",
+    "Notre Dame",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Notre Dame",
+    "Georgia"
+   ],
+   "tb": 51
   }
  },
  "removed": [],
