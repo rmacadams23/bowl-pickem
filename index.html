@@ -32,13 +32,18 @@ button{cursor:pointer}
 .bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
 .bar .eyebrow{margin:0;color:var(--accent);font-weight:600;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase}
 .bar h1{font-size:1.45rem;text-transform:uppercase}
+#status{color:var(--muted);font-weight:500;letter-spacing:0;text-transform:none}
+.fstrip{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--card);font-size:.84rem;color:var(--muted)}
+.fstrip .sw{display:inline-block;width:15px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 2px var(--accent);vertical-align:-3px;margin-right:6px}
+.fstrip b{color:var(--ink);font-weight:600}
+.fstrip .edit{min-height:28px;padding:1px 10px}
 .iconbtn{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
 .iconbtn svg{width:22px;height:22px;stroke:var(--ink);stroke-width:2;stroke-linecap:round;fill:none}
 .note{flex:none;margin:0;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--card);font-size:.82rem;color:var(--muted)}
 </style>
 <header class="bar">
   <div>
-    <p class="eyebrow">2026–27 bowl season</p>
+    <p class="eyebrow">2026–27 bowl season<span id="status"></span></p>
     <h1>MacAdams Bowl Pick'em</h1>
   </div>
   <div style="display:flex;gap:8px">
@@ -47,6 +52,7 @@ button{cursor:pointer}
   </div>
 </header>
 <p class="note" id="note" hidden></p>
+<div class="fstrip" id="fstrip"></div>
 
 <main id="scroll">
 
@@ -85,7 +91,6 @@ button{cursor:pointer}
 <section class="view" id="v-standings" aria-label="Standings">
   <p class="sub" id="progress"></p>
   <p class="sub">Tap a name to see that person's picks.</p>
-  <button type="button" class="followbtn" id="follow-btn">Choose people to follow</button>
   <div id="me" hidden></div>
   <ol id="standings"></ol>
   <div id="st-actions" hidden><button type="button" class="big primary" id="add-entry">Scan or add a sheet</button></div>
@@ -180,7 +185,6 @@ button{cursor:pointer}
 .lead-in{margin:0 0 4px;color:var(--muted);font-size:.9rem}
 </style>
 <section class="view" id="v-games" aria-label="Games" hidden>
-  <div class="legend" id="legend"></div>
   <div class="gtop">
     <div class="filters" role="group" aria-label="Show games">
       <button type="button" data-f="today" data-l="Today" aria-pressed="false">Today</button>
@@ -641,7 +645,6 @@ function renderStandings(s) {
     ol.append(li);
   }
   const mine = s.rows.filter(o => isF(o.p)), me = $("me");
-  $("follow-btn").textContent = mine.length ? "Following " + mine.length + " · Change" : "Choose people to follow";
   me.hidden = !mine.length;
   me.replaceChildren();
   for (const o of mine) {
@@ -721,7 +724,7 @@ function poCard(x, PL, s) {
   const g = x.g, j = x.k, r = E[g.id];
   const lv = isLive(g.id) && LIVE[g.id].t ? LIVE[g.id] : null;
   const card = el("article", "g");
-  card.append(head(g.id, poName(g), when(g.id), !!r, lv ? "Live · " + lv.detail : "", "Playoff · " + g.pts + " pts", true));
+  card.append(head(g.id, poName(g), when(g.id) + " · " + g.pts + " pts", !!r, lv ? "Live · " + lv.detail : "", "Playoff", true));
   const mu = el("div", "mu");
   if (r) {
     mu.append(el("span", "w", r.w + " won"));
@@ -775,16 +778,6 @@ function renderGames(PL, s) {
   else if (f === "final") { list = base.filter(x => E[x.id]).reverse(); if (!list.length) lead = "No results yet."; }
   else list = base;
   if (lead) box.append(el("p", "lead-in", lead));
-  // who the outlines belong to
-  const lg = $("legend"), mine = PL.filter(isF);
-  lg.replaceChildren();
-  const txt = el("span");
-  if (mine.length) { txt.append(el("span", "sw"), document.createTextNode("Outlined picks: "), el("b", null, "★ " + mine.map(p => p.name).join(", ")), document.createTextNode(" (following)")); }
-  else txt.textContent = "Follow people to outline their picks on every game.";
-  const ch = el("button", "edit", mine.length ? "Change" : "Choose");
-  ch.type = "button";
-  ch.addEventListener("click", openFollow);
-  lg.append(txt, ch);
   // a heading and a row of tiles per date, plus a strip of dates to jump between them
   const days = [];
   for (const x of list) {
@@ -903,11 +896,24 @@ function drawPerson() {
 function openPerson(id) { personId = id; $("person").hidden = false; drawPerson(); document.querySelector("#person .wrap").scrollTop = 0; }
 function closePerson() { personId = ""; $("person").hidden = true; }
 
+// The strip under the title: who this viewer follows, on every screen.
+function renderFollow(PL) {
+  const box = $("fstrip"), mine = PL.filter(isF);
+  box.replaceChildren();
+  const txt = el("span");
+  if (mine.length) txt.append(el("span", "sw"), document.createTextNode("Following "), el("b", null, "★ " + mine.map(p => p.name).join(", ")), document.createTextNode(" (outlined)"));
+  else txt.textContent = "Follow people to pin them and outline their picks.";
+  const ch = el("button", "edit", mine.length ? "Change" : "Choose");
+  ch.type = "button";
+  ch.addEventListener("click", openFollow);
+  box.append(txt, ch);
+}
 let lastS = null;
 function render() {
   E = eff();
   const PL = players(), s = score(E, PL);
   lastS = s;
+  renderFollow(PL);
   renderStandings(s);
   renderGames(PL, s);
   if (personId) drawPerson();
@@ -1028,9 +1034,16 @@ async function ghSave(change) {
 }
 function siteNote() {
   let when = "";
-  try { if (updatedAt) when = new Date(updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) {}
-  note((when ? "Updated " + when + "." : "") + (canEdit ? " Editing is unlocked on this phone; changes go live for everyone in about a minute." : ""));
+  try {
+    if (updatedAt) {
+      const d = new Date(updatedAt), same = d.toDateString() === new Date().toDateString();
+      when = d.toLocaleString("en-US", same ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    }
+  } catch (e) {}
+  $("status").textContent = (when ? " · Updated " + when : "") + (canEdit ? " · Editing on" : "");
+  note("");
 }
+
 // ---------- Live scores (on the GitHub site) ----------
 // ESPN's public scoreboard. Games in progress show their score; finished games count in the standings
 // right away, until the saved result in data.json takes over.
@@ -1235,7 +1248,6 @@ function openFollow() {
   $("fpick").hidden = false;
 }
 function closeFollow() { $("fpick").hidden = true; }
-$("follow-btn").addEventListener("click", openFollow);
 $("f-done").addEventListener("click", closeFollow);
 $("f-clear").addEventListener("click", () => { follows = []; saveFollows(); render(); openFollow(); });
 $("fpick").addEventListener("click", ev => { if (ev.target === $("fpick")) closeFollow(); });
