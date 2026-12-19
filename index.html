@@ -15,7 +15,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--body);-webkit-text-size-adjust:100%;display:flex;flex-direction:column}
-main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+main{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .view{max-width:640px;margin:0 auto;padding:10px 16px 20px}
 .view[hidden]{display:none}
 h1,h2{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;line-height:1.05}
@@ -149,7 +149,22 @@ button{cursor:pointer}
 .tiles .sides{grid-template-columns:1fr;gap:4px}
 .tiles .grp{flex-direction:column;gap:0}
 .tiles .grp b{min-width:0}
-.kinds{display:flex;gap:6px}
+.kinds{display:flex;gap:6px;margin-bottom:6px}
+.legend{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 8px;font-size:.84rem;color:var(--muted)}
+.legend .sw{display:inline-block;width:15px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 2px var(--accent);vertical-align:-3px;margin-right:6px}
+.legend b{color:var(--ink);font-weight:600}
+.dates{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.dates[hidden]{display:none}
+.dates::-webkit-scrollbar{display:none}
+.dates button{flex:none;min-width:58px;min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 8px;font-size:.72rem;line-height:1.15;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.dates button b{display:block;font:700 1.05rem/1.1 var(--display);letter-spacing:.02em;color:var(--ink)}
+.dates button.today{border-color:var(--accent)}
+.dates button.today b{color:var(--accent)}
+.dayhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;padding-top:8px;border-top:2px solid var(--ink)}
+.dayhd:first-of-type{margin-top:0}
+.dayhd b{font:700 1.3rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.dayhd span{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.dayhd.today b{color:var(--accent)}
 .kinds button{flex:1;background:none;border:1px solid var(--line);border-radius:8px;padding:3px 4px;font-size:.8rem;min-height:30px;color:var(--muted)}
 .kinds button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--card)}
 @media (min-width:760px){.view,#person .wrap{max-width:1500px}.tiles{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#standings{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
@@ -158,6 +173,12 @@ button{cursor:pointer}
 .lead-in{margin:0 0 4px;color:var(--muted);font-size:.9rem}
 </style>
 <section class="view" id="v-games" aria-label="Games" hidden>
+  <div class="legend" id="legend"></div>
+  <div class="kinds" role="group" aria-label="Type of game">
+    <button type="button" data-k="" aria-pressed="true">Bowls + playoff</button>
+    <button type="button" data-k="bowl" aria-pressed="false">Bowls only</button>
+    <button type="button" data-k="po" aria-pressed="false">Playoff only</button>
+  </div>
   <div class="gtop">
     <div class="filters" role="group" aria-label="Show games">
       <button type="button" data-f="today" data-l="Today" aria-pressed="false">Today</button>
@@ -165,11 +186,7 @@ button{cursor:pointer}
       <button type="button" data-f="final" data-l="Final" aria-pressed="false">Final</button>
       <button type="button" data-f="all" data-l="All" aria-pressed="false">All</button>
     </div>
-    <div class="kinds" role="group" aria-label="Type of game">
-      <button type="button" data-k="" aria-pressed="true">Bowls + playoff</button>
-      <button type="button" data-k="bowl" aria-pressed="false">Bowls only</button>
-      <button type="button" data-k="po" aria-pressed="false">Playoff only</button>
-    </div>
+    <div class="dates" id="dates" role="group" aria-label="Jump to a date" hidden></div>
   </div>
   <div class="list" id="games"></div>
 </section>
@@ -259,6 +276,28 @@ button{cursor:pointer}
     <div class="row"><button type="button" class="big primary" id="f-done">Done</button><button type="button" class="big" id="f-clear">Clear all</button></div>
   </div>
 </div>
+<style>
+#share{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px;z-index:9}
+#share[hidden]{display:none}
+#share .card{background:var(--card);width:100%;max-width:380px;max-height:92%;overflow:auto;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#share h3{margin:0;font:700 1.3rem/1.1 var(--display);text-transform:uppercase}
+#share p{margin:0;color:var(--muted);font-size:.88rem}
+#share canvas{align-self:center;max-width:100%;border-radius:8px}
+#share canvas[hidden]{display:none}
+#share input{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;width:100%;font-size:.8rem}
+#share .row{display:flex;gap:8px}
+</style>
+<div id="share" hidden>
+  <div class="card" role="dialog" aria-label="Let someone else edit">
+    <h3>Let someone else edit</h3>
+    <p>Have them scan this with their phone's camera. It opens the pool with editing already unlocked on their phone.</p>
+    <canvas id="qr" width="10" height="10" hidden></canvas>
+    <p id="share-msg" role="status"></p>
+    <input type="text" id="share-link" readonly aria-label="Editing link">
+    <div class="row"><button type="button" class="big primary" id="share-copy">Copy link</button><button type="button" class="big" id="share-done">Done</button></div>
+    <p>Treat this like a key: anyone who has the code or the link can change the pool until the token expires or you delete it on GitHub.</p>
+  </div>
+</div>
 <div id="menu" hidden>
   <div class="card" role="dialog" aria-label="Menu">
     <h3>Pool menu</h3>
@@ -273,6 +312,7 @@ button{cursor:pointer}
       <p class="err" id="tok-err" hidden></p>
       <a id="tok-help" href="https://github.com/settings/personal-access-tokens/new">Create a token on GitHub</a>
     </div>
+    <button type="button" class="big" id="m-share" hidden>Let someone else edit</button>
     <button type="button" class="big" id="m-lock" hidden>Lock editing on this phone</button>
     <a id="m-link" class="big primary" href="https://claude.ai/artifact/RAsgzLZEYoxrdXuLEFGkaZ" hidden>Open the editable version</a>
     <button type="button" class="big" id="m-close">Close</button>
@@ -726,11 +766,43 @@ function renderGames(PL, s) {
   else if (f === "final") { list = base.filter(x => E[x.id]).reverse(); if (!list.length) lead = "No results yet."; }
   else list = base;
   if (lead) box.append(el("p", "lead-in", lead));
-  let date = "", grid = null;
+  // who the outlines belong to
+  const lg = $("legend"), mine = PL.filter(isF);
+  lg.replaceChildren();
+  const txt = el("span");
+  if (mine.length) { txt.append(el("span", "sw"), document.createTextNode("Outlined picks: "), el("b", null, "★ " + mine.map(p => p.name).join(", ")), document.createTextNode(" (following)")); }
+  else txt.textContent = "Follow people to outline their picks on every game.";
+  const ch = el("button", "edit", mine.length ? "Change" : "Choose");
+  ch.type = "button";
+  ch.addEventListener("click", openFollow);
+  lg.append(txt, ch);
+  // a heading and a row of tiles per date, plus a strip of dates to jump between them
+  const days = [];
   for (const x of list) {
-    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date + (date === today ? " · Today" : ""))); grid = el("div", "tiles"); box.append(grid); }
-    grid.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
+    let d = days[days.length - 1];
+    if (!d || d.date !== x.date) { d = { date: x.date, games: [] }; days.push(d); }
+    d.games.push(x);
   }
+  const strip = $("dates");
+  strip.replaceChildren();
+  strip.hidden = days.length < 2;
+  days.forEach((d, i) => {
+    const hd = el("div", "dayhd" + (d.date === today ? " today" : ""));
+    hd.id = "day-" + i;
+    hd.append(el("b", null, d.date), el("span", null, (d.date === today ? "Today · " : "") + d.games.length + (d.games.length === 1 ? " game" : " games")));
+    const grid = el("div", "tiles");
+    for (const x of d.games) grid.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
+    box.append(hd, grid);
+    if (days.length > 1) {
+      const parts = d.date.split(", ");
+      const b = el("button", d.date === today ? "today" : "", parts[0]);
+      b.type = "button";
+      b.append(el("b", null, parts[1] || ""));
+      b.setAttribute("aria-label", "Jump to " + d.date);
+      b.addEventListener("click", () => { const sc = $("scroll"), top = document.querySelector(".gtop"); sc.scrollTo({ top: Math.max(0, hd.offsetTop - top.offsetHeight - 6), behavior: "smooth" }); });
+      strip.append(b);
+    }
+  });
 }
 
 // Search popup: schools, bowls and people.
@@ -986,6 +1058,63 @@ const store = {
   },
   delPlayer: id => db ? db.doc("players/" + id).delete() : ghSave(d => { delete d.players[id]; if (!d.removed.includes(id)) d.removed.push(id); })
 };
+const repoUrl = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo;
+// Check a token with GitHub and, if it can write to the pool, keep it on this device.
+async function unlock(v) {
+  const before = token;
+  token = v;
+  try {
+    const res = await ghFetch(repoUrl);
+    const j = res.ok ? await res.json() : null;
+    if (!j || !j.permissions || !j.permissions.push) throw 0;
+    try { localStorage.setItem("pickem.token", token); } catch (e) {}
+    canEdit = true;
+    try { applyData((await ghLoad()).data); } catch (e) { render(); siteNote(); }
+    return true;
+  } catch (e) { token = before; return false; }
+}
+// An editing link carries the token after "#edit=". Take it out of the address bar at once.
+let linkToken = "";
+if (!onClaude) {
+  const m = /^#edit=(.+)$/.exec(location.hash);
+  if (m) {
+    try { linkToken = decodeURIComponent(m[1]); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { location.hash = ""; }
+  }
+}
+function loadQR() {
+  return new Promise((res, rej) => {
+    if (window.qrcode) return res();
+    const sc = document.createElement("script");
+    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+    sc.onload = res; sc.onerror = rej;
+    document.head.append(sc);
+  });
+}
+async function openShare() {
+  if (!token) return;
+  closeMenu();
+  const url = location.origin + location.pathname + "#edit=" + encodeURIComponent(token);
+  $("share-link").value = url;
+  $("share-msg").textContent = "";
+  const cv = $("qr");
+  cv.hidden = true;
+  $("share").hidden = false;
+  try {
+    await loadQR();
+    const q = window.qrcode(0, "M");
+    q.addData(url); q.make();
+    const n = q.getModuleCount(), cell = Math.max(3, Math.floor(280 / (n + 8))), pad = 4 * cell;
+    cv.width = cv.height = n * cell + 2 * pad;
+    const c = cv.getContext("2d");
+    c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) c.fillRect(pad + col * cell, pad + r * cell, cell, cell);
+    cv.hidden = false;
+  } catch (e) { $("share-msg").textContent = "The QR code couldn't load. Use Copy link and text it to them instead."; }
+}
+function closeShare() { $("share").hidden = true; $("share-link").value = ""; const cv = $("qr"); cv.width = cv.height = 10; cv.hidden = true; }
+
 async function siteStart() {
   const asOf = "Showing results as of " + BAKED_AS_OF + ".";
   try {
@@ -994,6 +1123,12 @@ async function siteStart() {
     applyData(await res.json());
   } catch (e) { note(asOf); }
   pollLive();
+  if (linkToken) {
+    const ok = await unlock(linkToken);
+    linkToken = "";
+    if (ok) return;
+    note("That editing link didn't work. Ask for a new one.");
+  }
   if (token) {
     try { const cur = await ghLoad(); canEdit = true; applyData(cur.data); }
     catch (e) { canEdit = false; note("The saved GitHub token no longer works. Open the menu to lock editing and unlock it again."); }
@@ -1105,6 +1240,7 @@ function openMenu() {
   $("m-info").hidden = !$("m-info").textContent;
   $("m-unlock").hidden = onClaude || !!token;
   $("m-lock").hidden = onClaude || !token;
+  $("m-share").hidden = onClaude || !token;
   $("tok-err").hidden = true;
   const link = $("m-link");
   link.hidden = onClaude && canEdit;
@@ -1122,21 +1258,19 @@ $("tok-go").addEventListener("click", async () => {
   const fail = msg => { err.textContent = msg; err.hidden = false; };
   if (!v) return fail("Paste the token first.");
   $("tok-go").disabled = true;
-  token = v;
-  try {
-    const res = await ghFetch("https://api.github.com/repos/" + GH.owner + "/" + GH.repo);
-    const j = res.ok ? await res.json() : null;
-    if (!j || !j.permissions || !j.permissions.push) throw 0;
-    try { localStorage.setItem("pickem.token", token); } catch (e) {}
-    $("tok").value = "";
-    canEdit = true;
-    try { applyData((await ghLoad()).data); } catch (e) { render(); siteNote(); }
-    openMenu();
-  } catch (e) {
-    token = "";
-    fail("GitHub didn't accept that token for bowl-pickem. It needs Contents: Read and write on that repository.");
-  }
+  const ok = await unlock(v);
   $("tok-go").disabled = false;
+  if (!ok) return fail("GitHub didn't accept that token for bowl-pickem. It needs Contents: Read and write on that repository.");
+  $("tok").value = "";
+  openMenu();
+});
+$("m-share").addEventListener("click", openShare);
+$("share-done").addEventListener("click", closeShare);
+$("share").addEventListener("click", ev => { if (ev.target === $("share")) closeShare(); });
+$("share-copy").addEventListener("click", async () => {
+  const inp = $("share-link");
+  try { await navigator.clipboard.writeText(inp.value); $("share-msg").textContent = "Link copied. Send it only to the person who should edit."; }
+  catch (e) { inp.focus(); inp.select(); $("share-msg").textContent = "Press and hold the link below to copy it."; }
 });
 $("m-lock").addEventListener("click", () => {
   token = ""; canEdit = false;
