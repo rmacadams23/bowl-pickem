@@ -96,7 +96,7 @@ button{cursor:pointer}
 </section>
 
 <style>
-.gtop{position:sticky;top:0;background:var(--bg);padding:2px 0 8px;z-index:2;display:flex;flex-direction:column;gap:6px}
+.gtop{position:sticky;top:0;background:var(--bg);padding:6px 0 8px;margin-bottom:8px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);z-index:2;display:flex;flex-direction:column;gap:6px}
 #find{min-height:40px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;width:100%}
 .filters{display:flex;gap:6px}
 .filters button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 4px;font-size:.84rem;min-height:36px;white-space:nowrap}
@@ -149,7 +149,7 @@ button{cursor:pointer}
 .tiles .sides{grid-template-columns:1fr;gap:4px}
 .tiles .grp{flex-direction:column;gap:0}
 .tiles .grp b{min-width:0}
-.kinds{display:flex;gap:6px;margin-bottom:6px}
+.kinds{display:flex;gap:6px}
 .legend{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 8px;font-size:.84rem;color:var(--muted)}
 .legend .sw{display:inline-block;width:15px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 2px var(--accent);vertical-align:-3px;margin-right:6px}
 .legend b{color:var(--ink);font-weight:600}
@@ -160,7 +160,7 @@ button{cursor:pointer}
 .dates button b{display:block;font:700 1.05rem/1.1 var(--display);letter-spacing:.02em;color:var(--ink)}
 .dates button.today{border-color:var(--accent)}
 .dates button.today b{color:var(--accent)}
-.dayhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:10px;padding-top:8px;border-top:2px solid var(--ink)}
+.dayhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:12px}
 .dayhd:first-of-type{margin-top:0}
 .dayhd b{font:700 1.3rem/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
 .dayhd span{color:var(--muted);font-size:.8rem;white-space:nowrap}
@@ -168,18 +168,25 @@ button{cursor:pointer}
 .kinds button{flex:1;background:none;border:1px solid var(--line);border-radius:8px;padding:3px 4px;font-size:.8rem;min-height:30px;color:var(--muted)}
 .kinds button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--card)}
 @media (min-width:760px){.view,#person .wrap{max-width:1500px}.tiles{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#standings{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
+.ghead{display:flex;flex-direction:column;gap:2px}
+.ghead .hd{min-height:28px;flex-wrap:nowrap}
+.hdr{display:flex;align-items:center;gap:6px;flex:none}
+.gname{font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.gsub{font-size:.78rem;color:var(--muted)}
+.ghead .edit{min-height:28px;padding:1px 10px}
+.ghead .kind{margin-right:0}
 .kind{display:inline-block;font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:4px;margin-right:6px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
 .kind.po{background:var(--gold);border-color:var(--gold);color:var(--bg)}
 .lead-in{margin:0 0 4px;color:var(--muted);font-size:.9rem}
 </style>
 <section class="view" id="v-games" aria-label="Games" hidden>
   <div class="legend" id="legend"></div>
-  <div class="kinds" role="group" aria-label="Type of game">
-    <button type="button" data-k="" aria-pressed="true">Bowls + playoff</button>
-    <button type="button" data-k="bowl" aria-pressed="false">Bowls only</button>
-    <button type="button" data-k="po" aria-pressed="false">Playoff only</button>
-  </div>
   <div class="gtop">
+    <div class="kinds" role="group" aria-label="Type of game">
+      <button type="button" data-k="" aria-pressed="true">Bowls + playoff</button>
+      <button type="button" data-k="bowl" aria-pressed="false">Bowls only</button>
+      <button type="button" data-k="po" aria-pressed="false">Playoff only</button>
+    </div>
     <div class="filters" role="group" aria-label="Show games">
       <button type="button" data-f="today" data-l="Today" aria-pressed="false">Today</button>
       <button type="button" data-f="open" data-l="Upcoming" aria-pressed="false">Upcoming</button>
@@ -648,21 +655,23 @@ function renderStandings(s) {
 }
 
 function head(id, label, sub, done, liveText, badge, po) {
+  const wrap = el("div", "ghead");
   const hd = el("div", "hd");
-  const wh = el("div", "wh");
-  if (badge) wh.append(el("span", "kind" + (po ? " po" : ""), badge));
-  wh.append(el("b", null, label));
-  if (sub) wh.append(document.createTextNode(" · " + sub));
-  hd.append(wh);
-  if (liveText) hd.append(el("span", "tag live", liveText));
+  hd.append(el("span", "kind" + (po ? " po" : ""), badge || ""));
+  const right = el("span", "hdr");
+  if (liveText) right.append(el("span", "tag live", liveText));
+  else if (done) right.append(el("span", "tag", "Final"));
   if (canEdit) {
     const b = el("button", "edit", done ? "Edit" : "Result");
     b.type = "button";
     b.setAttribute("aria-label", (done ? "Edit result for " : "Enter result for ") + label);
     b.addEventListener("click", () => openSheet(id));
-    hd.append(b);
-  } else if (done && !liveText) hd.append(el("span", "tag", "Final"));
-  return hd;
+    right.append(b);
+  }
+  hd.append(right);
+  wrap.append(hd, el("div", "gname", label));
+  if (sub) wrap.append(el("div", "gsub", sub));
+  return wrap;
 }
 
 // Every game, bowls and playoff together, in kickoff order.
