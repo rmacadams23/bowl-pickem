@@ -14,7 +14,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#111613;--card:#1a211d;--ink:#e9efe9;--muted:#9aa79e;--line:#2c362f;--accent:#5fc48c;--gold:#e3b341;--good:#6fd39a;--good-bg:#17382a;--bad:#f0897d;--bad-bg:#40201c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-@supports (height:100dvh){html{height:100dvh}}
+@supports (height:100dvh){html{height:max(100dvh,var(--ih,0px))}}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--body);-webkit-text-size-adjust:100%;display:flex;flex-direction:column}
 main{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .view{max-width:640px;margin:0 auto;padding:10px 16px 20px}
@@ -217,6 +217,7 @@ button{cursor:pointer}
 </main>
 
 <style>
+.tabs::after{content:"";position:fixed;left:0;right:0;top:100%;height:120px;background:var(--card);pointer-events:none}
 .tabs{flex:none;display:grid;grid-template-columns:repeat(2,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
 .tabs button{background:none;border:0;border-top:3px solid transparent;min-height:52px;font:600 1.05rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .tabs button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
@@ -250,9 +251,10 @@ button{cursor:pointer}
 #fpick .row{display:flex;gap:8px}
 </style>
 <style>
-#person{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8;display:flex;align-items:flex-start;justify-content:center;padding:28px 20px}
+#person{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8;display:flex;align-items:flex-start;justify-content:center;padding:calc(72px + env(safe-area-inset-top,0px)) 20px calc(72px + env(safe-area-inset-bottom,0px))}
+.xbtn{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--accent);background:none;color:var(--accent);font:600 1.15rem/1 var(--body);display:grid;place-items:center;cursor:pointer;padding:0}
 #person[hidden]{display:none}
-#person .wrap{width:100%;max-width:540px;max-height:86%;overflow-y:auto;background:var(--bg);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:4px 14px 16px;display:flex;flex-direction:column;gap:10px}
+#person .wrap{width:100%;max-width:540px;max-height:100%;overflow-y:auto;background:var(--bg);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:4px 14px 16px;display:flex;flex-direction:column;gap:10px}
 #person .ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:10px 0 6px;z-index:1}
 #person h3{margin:0;font:700 1.7rem/1.1 var(--display);text-transform:uppercase}
 #person .psum{margin:0;color:var(--muted);font-size:.9rem}
@@ -269,16 +271,16 @@ button{cursor:pointer}
 </style>
 <div id="person" hidden>
   <div class="wrap">
-    <div class="ptop"><h3 id="p-name"></h3><button type="button" class="edit" id="p-close">Close</button></div>
+    <div class="ptop"><h3 id="p-name"></h3><button type="button" class="xbtn" id="p-close" aria-label="Close">✕</button></div>
     <p class="psum" id="p-sum"></p>
     <div class="prow"><button type="button" class="big" id="p-follow">Follow</button><button type="button" class="big" id="p-edit" hidden>Edit picks</button></div>
     <div id="p-list"></div>
   </div>
 </div>
 <style>
-#search{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:7;display:flex;align-items:flex-start;justify-content:center;padding:28px 20px}
+#search{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:7;display:flex;align-items:flex-start;justify-content:center;padding:calc(72px + env(safe-area-inset-top,0px)) 20px calc(72px + env(safe-area-inset-bottom,0px))}
 #search[hidden]{display:none}
-#search .wrap{width:100%;max-width:540px;max-height:86%;overflow-y:auto;background:var(--bg);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
+#search .wrap{width:100%;max-width:540px;max-height:100%;overflow-y:auto;background:var(--bg);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
 #search .stop{display:flex;gap:8px;align-items:center;position:sticky;top:0;background:var(--bg);padding:4px 0;z-index:1}
 #s-q{flex:1;min-width:0;min-height:44px;border-radius:99px;border:2px solid var(--accent);background:var(--card);padding:0 16px;font-size:1.05rem}
 #s-res{display:flex;flex-direction:column;gap:6px}
@@ -287,7 +289,7 @@ button{cursor:pointer}
 </style>
 <div id="search" hidden>
   <div class="wrap" role="dialog" aria-label="Search">
-    <div class="stop"><input type="search" id="s-q" placeholder="School, bowl, person or date" aria-label="School, bowl, person or date" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="edit" id="s-close">Close</button></div>
+    <div class="stop"><input type="search" id="s-q" placeholder="School, bowl, person or date" aria-label="School, bowl, person or date" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="xbtn" id="s-close" aria-label="Close">✕</button></div>
     <div id="s-res"></div>
   </div>
 </div>
@@ -1392,6 +1394,10 @@ $("f-clear").addEventListener("click", () => { follows = []; saveFollows(); rend
 $("fpick").addEventListener("click", ev => { if (ev.target === $("fpick")) closeFollow(); });
 
 // ---------- Tabs and menu ----------
+// Some phone browsers report a taller window than the CSS units do once their toolbar shrinks; follow the taller one.
+function fitWindow() { try { document.documentElement.style.setProperty("--ih", (window.innerHeight || 0) + "px"); } catch (e) {} }
+fitWindow(); addEventListener("resize", fitWindow); addEventListener("orientationchange", fitWindow);
+if (window.visualViewport) visualViewport.addEventListener("resize", fitWindow);
 const VIEWS = ["standings", "games"];
 function show(v, quiet) {
   if (v === "bowls" || v === "playoff") v = "games";
