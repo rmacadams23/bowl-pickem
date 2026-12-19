@@ -270,8 +270,9 @@ button{cursor:pointer}
 .pick .mk.out{color:var(--muted);text-decoration:line-through}
 </style>
 <style>
-.tn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1.5px;text-underline-offset:3px}
-.tn:hover{text-decoration-color:var(--accent)}
+.tn{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.side:has(.tn),.maybe:has(.tn){cursor:pointer}
+@media (hover:hover){.side:has(.tn):hover,.maybe:has(.tn):hover{border-color:var(--accent);outline:1px solid var(--accent);outline-offset:-1px}}
 #team{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9;display:flex;align-items:flex-start;justify-content:center;padding:calc(72px + env(safe-area-inset-top,0px)) 20px calc(72px + env(safe-area-inset-bottom,0px))}
 #team[hidden]{display:none}
 #team .wrap{width:100%;max-width:540px;max-height:100%;overflow-y:auto;background:var(--bg);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:4px 14px 16px;display:flex;flex-direction:column;gap:10px}
@@ -1080,7 +1081,9 @@ function openTeam(name) { teamName = name; teamIf = ""; $("team").hidden = false
 function closeTeam() { teamName = ""; teamIf = ""; $("team").hidden = true; }
 $("t-close").addEventListener("click", closeTeam);
 $("team").addEventListener("click", ev => { if (ev.target === $("team")) closeTeam(); });
-document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest(".tn"); if (b && b.dataset.team) { ev.stopPropagation(); openTeam(b.dataset.team); } });
+document.addEventListener("click", ev => { // the whole school box is the tap target, not only the name
+  const box = ev.target.closest && ev.target.closest(".side, .maybe"), b = box && box.querySelector(".tn");
+  if (b && b.dataset.team) { ev.stopPropagation(); openTeam(b.dataset.team); } });
 
 // Search popup: schools, bowls and people.
 const SYN = { pitt: "pittsburgh", bama: "alabama", uga: "georgia", nd: "notre dame", "app state": "appalachian state", "miami ohio": "miami (oh)", "ole miss": "ole miss", ndsu: "north dakota state", "la tech": "louisiana tech", fau: "florida atlantic", jmu: "james madison", "penn st": "penn state", championship: "national championship", natty: "national championship" };
