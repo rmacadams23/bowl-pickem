@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MacAdams Bowl Pick'em</title>
 <meta name="claude:search" content="Standings tracker for a family college football bowl pick'em pool for the 2026-27 season. It scores each person's against-the-spread bowl picks and their 12-team playoff bracket, ranks everyone, and lets you enter final scores as games finish. A phone-friendly scoreboard with a standings list, a playoff bracket list and a bowl-by-bowl list of picks.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +14,7 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#111613;--card:#1a211d;--ink:#e9efe9;--muted:#9aa79e;--line:#2c362f;--accent:#5fc48c;--gold:#e3b341;--good:#6fd39a;--good-bg:#17382a;--bad:#f0897d;--bad-bg:#40201c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
+@supports (height:100dvh){html{height:100dvh}}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--body);-webkit-text-size-adjust:100%;display:flex;flex-direction:column}
 main{position:relative;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .view{max-width:640px;margin:0 auto;padding:10px 16px 20px}
