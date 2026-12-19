@@ -350,6 +350,9 @@ const BUILTIN = [
   ["rebecca", ["BYU", "Tennessee", "Boise State", "Miami", "Miami", ND, GA, "Texas", GA, ND, GA], 65],
   ["shane", ["BYU", "Iowa", "Texas", "Miami", "Utah", ND, GA, "Wake Forest", GA, "Utah", GA], 55]
 ].map((r, i) => ({ id: r[0], name: NAMES[i], bowl: BOWLS.map(g => g[7][i]).join(""), po: r[1], tb: r[2] }));
+// Kickoff time (Eastern) and TV network for each game.
+const TV = {"b01":["5:30 PM","ESPN"],"b02":["9:00 PM","ESPN"],"b03":["7:30 PM","CBSSN"],"b04":["11:00 AM","ESPN"],"b05":["2:30 PM","ESPN"],"b06":["11:00 AM","ESPN"],"b07":["2:30 PM","ESPN"],"b08":["1:30 PM","ESPN"],"b09":["5:00 PM","ESPN"],"b10":["8:30 PM","ESPN"],"b11":["2:00 PM","ESPN"],"b12":["5:30 PM","ESPN"],"b13":["7:30 PM","The CW"],"b14":["9:00 PM","ESPN"],"b15":["2:30 PM","ESPN"],"b16":["7:00 PM","ESPN"],"b17":["12:00 PM","ABC"],"b18":["2:00 PM","ESPN"],"b19":["3:30 PM","ABC"],"b20":["5:30 PM","ESPN"],"b21":["7:30 PM","ABC"],"b22":["2:00 PM","ESPN"],"b23":["5:00 PM","The CW"],"b24":["2:00 PM","ESPN"],"b25":["5:30 PM","ESPN"],"b26":["9:00 PM","ESPN"],"b27":["11:30 AM","ESPN"],"b28":["3:00 PM","ESPN"],"b29":["12:00 PM","ESPN"],"b30":["2:00 PM","CBS"],"b31":["3:45 PM","ESPN"],"b32":["7:30 PM","ESPN"],"b33":["12:00 PM","ABC"],"b34":["3:30 PM","ABC"],"b35":["4:30 PM","The CW"],"b36":["7:30 PM","ABC"],"p1":["8:00 PM","ESPN"],"p2":["12:00 PM","ABC/ESPN"],"p3":["3:30 PM","TNT"],"p4":["7:30 PM","TNT"],"q1":["7:30 PM","TNT"],"q2":["12:00 PM","TNT"],"q3":["4:00 PM","ABC/ESPN"],"q4":["8:00 PM","ESPN"],"s1":["7:30 PM","TNT"],"s2":["7:30 PM","ABC/ESPN"],"f":["7:30 PM","ABC"]};
+const when = id => (TV[id] ? TV[id][0] + " ET · " + TV[id][1] : "");
 const POX = Object.fromEntries(PO.map(g => [g.id, g]));
 const BX = Object.fromEntries(BOWLS.map(g => [g[0], g]));
 // Results built into the page, so it works as a plain file and for people who aren't signed in.
@@ -557,7 +560,7 @@ function renderBowls(PL) {
     shown++;
     if (g[1] !== date) { date = g[1]; box.append(el("p", "rd", date)); }
     const card = el("article", "g");
-    card.append(head(g[0], g[2], "", !!r));
+    card.append(head(g[0], g[2], when(g[0]), !!r));
     const sides = el("div", "sides");
     const c = r ? cover(g, r) : -1;
     for (const t of [0, 1]) {
@@ -589,7 +592,7 @@ function renderPlayoff(s, PL) {
     if (g.rd !== rd) { rd = g.rd; box.append(el("p", "rd", rd + " · " + g.pts + " points each")); }
     const r = R[g.id];
     const card = el("article", "g");
-    card.append(head(g.id, g.teams ? g.name.replace(/No\. \d+ /g, "") : g.name, g.date, !!r));
+    card.append(head(g.id, g.teams ? g.name.replace(/No\. \d+ /g, "") : g.name, g.date + " · " + when(g.id), !!r));
     if (r) {
       const mu = el("div", "mu");
       mu.append(el("span", "w", r.w + " won"));
