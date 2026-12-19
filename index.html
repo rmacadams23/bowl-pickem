@@ -183,6 +183,14 @@ button{cursor:pointer}
 .ghead .kind{margin-right:0}
 .hdl{display:flex;align-items:center;gap:6px;min-width:0}
 .kpts{font-size:.74rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.pend{border:1px dashed var(--muted);border-radius:8px;padding:5px 6px 6px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.pend .cap{font-size:.68rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.pend .cap2{font-size:.74rem;color:var(--muted)}
+.pend .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:4px}
+.maybe{border-radius:6px;padding:4px 6px;background:var(--bg);opacity:.62;min-width:0;overflow-wrap:anywhere}
+.maybe b{display:block;font-weight:600;font-size:.9rem;line-height:1.2}
+.maybe span{font-size:.78rem;color:var(--muted)}
+.maybe.mine{opacity:.85;box-shadow:inset 0 0 0 2px var(--accent)}
 .kind{display:inline-block;font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:4px;margin-right:6px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
 .kind.po{background:var(--gold);border-color:var(--gold);color:var(--bg)}
 .lead-in{margin:0 0 4px;color:var(--muted);font-size:.9rem}
@@ -766,31 +774,63 @@ function poCard(x, PL, s) {
       row.append(el("b", null, team || "No pick"), el("span", null, whoText(who, PL.length, label) + (team ? " · eliminated" : "")));
       grps.append(row);
     }
-  } else {
-    const mu = el("div", "mu");
-    if (r) {
-      mu.append(el("span", "w", r.w + " won" + (r.ws != null ? " " + r.ws + "–" + r.ls : "")));
-      if (g.id === "f" && typeof r.total === "number") mu.append(document.createTextNode(" · " + r.total + " total points"));
-    } else if (lv) mu.textContent = lv.t[0].n + " " + lv.t[0].s + ", " + lv.t[1].n + " " + lv.t[1].s;
-    else mu.textContent = (g.seed ? [g.seed] : []).concat(g.from.map(f => E[f] ? E[f].w : POX[f].teams ? cands(POX[f], E).join(" / ") : POX[f].name + " winner")).join(" vs ");
-    if (mu.childNodes.length) card.append(mu);
-    const alive = r ? [r.w] : cands(g, E), spare = [];
-    for (const team of allC(g).concat("")) {
-      const who = PL.filter(p => p.po[j] === team);
-      // list every school that can still be in this game, picked or not; with a long list, tuck the unpicked ones into one line
-      if (!who.length) {
-        if (!team || !alive.includes(team)) continue;
-        if (alive.length > 3) { spare.push(team); continue; }
+  } else if (!r) {
+    // matchup not settled yet: a firm row for each school that is in, and a dashed box of greyed
+    // options for each spot still waiting on an earlier game
+    const slots = (g.seed ? [{ team: g.seed }] : []).concat(g.from.map(f => (E[f] ? { team: E[f].w } : { from: POX[f], opts: cands(POX[f], E) })));
+    const inPlay = new Set();
+    const sides = el("div", "sides");
+    for (const sl of slots) {
+      if (sl.team) {
+        inPlay.add(sl.team);
+        const who = PL.filter(p => p.po[j] === sl.team);
+        all.push([sl.team, who]);
+        const side = el("div", "side" + (who.some(isF) ? " mine" : ""));
+        const tm = el("div", "tm");
+        tm.append(el("span", null, sl.team));
+        side.append(tm, el("div", "who", whoText(who, PL.length, label)));
+        sides.append(side);
+        continue;
       }
+      const box = el("div", "pend");
+      box.append(el("div", "cap", "Winner of " + poName(sl.from)));
+      const opts = el("div", "opts"), quiet = [];
+      for (const team of sl.opts) {
+        inPlay.add(team);
+        const who = PL.filter(p => p.po[j] === team);
+        if (!who.length && sl.opts.length > 3) { quiet.push(team); continue; }
+        all.push([team, who]);
+        const o = el("div", "maybe" + (who.some(isF) ? " mine" : ""));
+        o.append(el("b", null, team), el("span", null, who.length ? whoText(who, PL.length, label) : "No one"));
+        opts.append(o);
+      }
+      box.append(opts);
+      if (quiet.length) box.append(el("div", "cap2", "Also possible, no picks: " + quiet.join(", ")));
+      sides.append(box);
+    }
+    card.append(sides);
+    for (const team of allC(g).concat("")) {
+      if (inPlay.has(team)) continue;
+      const who = PL.filter(p => p.po[j] === team);
+      if (!who.length) continue;
       all.push([team || "No pick", who]);
-      const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
-      const row = el("div", "grp" + cls + (who.some(isF) ? " mine" : ""));
-      row.append(el("b", null, team || "No pick"));
-      row.append(el("span", null, who.length ? whoText(who, PL.length, label) : "No one"));
-      if (team && cls === " out") { row.title = team + " is eliminated"; row.querySelector("span").textContent += " · eliminated"; }
+      const row = el("div", "grp out" + (who.some(isF) ? " mine" : ""));
+      row.append(el("b", null, team || "No pick"), el("span", null, whoText(who, PL.length, label) + (team ? " · eliminated" : "")));
       grps.append(row);
     }
-    if (spare.length) grps.append(el("div", "gsub", "Also still possible, no picks: " + spare.join(", ")));
+  } else {
+    const mu = el("div", "mu");
+    mu.append(el("span", "w", r.w + " won" + (r.ws != null ? " " + r.ws + "–" + r.ls : "")));
+    if (g.id === "f" && typeof r.total === "number") mu.append(document.createTextNode(" · " + r.total + " total points"));
+    card.append(mu);
+    for (const team of allC(g).concat("")) {
+      const who = PL.filter(p => p.po[j] === team);
+      if (!who.length && team !== r.w) continue;
+      all.push([team || "No pick", who]);
+      const row = el("div", "grp" + (!team ? " out" : team === r.w ? " ok" : " no") + (who.some(isF) ? " mine" : ""));
+      row.append(el("b", null, team || "No pick"), el("span", null, who.length ? whoText(who, PL.length, label) : "No one"));
+      grps.append(row);
+    }
   }
   if (grps.childNodes.length) card.append(grps);
   if (PL.length > BIG) card.append(namesBox(g.id, all, label));
