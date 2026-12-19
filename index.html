@@ -8,16 +8,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: one phone-width column. Standings first, then playoff, then bowls. Scoreboard numerals in a condensed face. */
+/* Layout idea: a phone app shell. Slim title bar, one view at a time, tab bar at the bottom. Scoreboard numerals in a condensed face. */
 :root{--bg:#f3f5f1;--card:#fff;--ink:#18211c;--muted:#5f6b63;--line:#dbe1da;--accent:#1f6b45;--gold:#9a6f00;--good:#1d7a46;--good-bg:#e2f3e8;--bad:#b3372c;--bad-bg:#f8e6e3;--display:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111613;--card:#1a211d;--ink:#e9efe9;--muted:#9aa79e;--line:#2c362f;--accent:#5fc48c;--gold:#e3b341;--good:#6fd39a;--good-bg:#17382a;--bad:#f0897d;--bad-bg:#40201c}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#111613;--card:#1a211d;--ink:#e9efe9;--muted:#9aa79e;--line:#2c362f;--accent:#5fc48c;--gold:#e3b341;--good:#6fd39a;--good-bg:#17382a;--bad:#f0897d;--bad-bg:#40201c}
 *{box-sizing:border-box}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
-main{max-width:640px;margin:0 auto;padding:20px 16px 64px;display:flex;flex-direction:column;gap:28px}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--body);-webkit-text-size-adjust:100%;display:flex;flex-direction:column}
+main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{max-width:640px;margin:0 auto;padding:10px 16px 20px}
+.view[hidden]{display:none}
 h1,h2{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;line-height:1.05}
-h2{font-size:1.5rem;text-transform:uppercase;letter-spacing:.03em;margin-bottom:10px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -26,94 +27,133 @@ button{cursor:pointer}
 </style>
 </head>
 <body>
-<main>
 
 <style>
-.top .eyebrow{margin:0 0 4px;color:var(--accent);font-weight:600;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
-.top h1{font-size:2.4rem;text-transform:uppercase}
-.top .sub{margin:8px 0 0;color:var(--muted)}
-.note{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--gold);background:var(--card);font-size:.9rem}
+.bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.bar .eyebrow{margin:0;color:var(--accent);font-weight:600;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase}
+.bar h1{font-size:1.45rem;text-transform:uppercase}
+.iconbtn{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.iconbtn svg{width:22px;height:22px;stroke:var(--ink);stroke-width:2;stroke-linecap:round;fill:none}
+.note{flex:none;margin:0;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--card);font-size:.82rem;color:var(--muted)}
 </style>
-<header class="top">
-  <p class="eyebrow">2026–27 college football</p>
-  <h1>MacAdams Bowl Pick'em</h1>
-  <p class="sub" id="progress"></p>
-  <p class="note" id="note" hidden></p>
+<header class="bar">
+  <div>
+    <p class="eyebrow">2026–27 bowl season</p>
+    <h1>MacAdams Bowl Pick'em</h1>
+  </div>
+  <button type="button" class="iconbtn" id="menu-btn" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
 </header>
+<p class="note" id="note" hidden></p>
+
+<main id="scroll">
 
 <style>
-#standings{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.st{display:grid;grid-template-columns:44px 1fr auto;column-gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.sub{margin:0 0 8px;color:var(--muted);font-size:.85rem}
+#standings{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.st{display:grid;grid-template-columns:34px 1fr auto;column-gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .st.lead{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
-.st .rk{font-size:1.9rem;font-weight:700;color:var(--muted);text-align:center;line-height:1}
+.st .rk{font-size:1.6rem;font-weight:700;color:var(--muted);text-align:center;line-height:1}
 .st.lead .rk{color:var(--accent)}
-.st .nm{font-weight:600;font-size:1.15rem}
-.st .dt{color:var(--muted);font-size:.85rem}
+.st .nm{font-weight:600;font-size:1.05rem;line-height:1.2}
+.st .dt{color:var(--muted);font-size:.8rem}
+.st .pz{color:var(--gold);font-size:.8rem;font-weight:600}
 .st .pt{text-align:right;line-height:1}
-.st .pt b{font-size:2.3rem;font-weight:700}
-.st .pt span{display:block;color:var(--muted);font-size:.75rem;font-family:var(--body);margin-top:2px}
-.st .pz{grid-column:2/4;margin-top:6px;font-size:.85rem;color:var(--gold);font-weight:600;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.link{background:none;border:0;padding:4px 0;color:var(--accent);font-weight:600;font-size:.85rem;text-decoration:underline;margin-left:auto}
-#st-actions[hidden]{display:none!important}
-.fine{color:var(--muted);font-size:.85rem;margin:10px 0 0}
+.st .pt b{font-size:2rem;font-weight:700}
+.st .pt span{display:block;color:var(--muted);font-size:.68rem;font-family:var(--body)}
+#st-actions{display:flex;margin-top:10px}
+#st-actions[hidden]{display:none}
+.rules{margin-top:12px;color:var(--muted);font-size:.85rem}
+.rules summary{cursor:pointer;font-weight:600;color:var(--ink);padding:6px 0}
+.rules p{margin:4px 0 0}
 </style>
-<section aria-labelledby="h-st">
-  <h2 id="h-st">Standings</h2>
+<section class="view" id="v-standings" aria-label="Standings">
+  <p class="sub" id="progress"></p>
   <ol id="standings"></ol>
-  <div id="st-actions" hidden style="display:flex;margin-top:10px"><button type="button" class="big primary" id="add-entry">Scan or add another sheet</button></div>
-  <p class="fine">Bowl picks score 1 point each, against the spread. Playoff picks score 2, 3, 4 and 5 points by round, straight up. A tie at the end goes to the closest guess at total points in the championship game. Prizes: 1st $500, 2nd $350, 3rd $100, last $50.</p>
+  <div id="st-actions" hidden><button type="button" class="big primary" id="add-entry">Scan or add a sheet</button></div>
+  <details class="rules">
+    <summary>How scoring works</summary>
+    <p>Bowl picks score 1 point each, against the spread. Playoff picks score 2, 3, 4 and 5 points by round, straight up. A tie at the end goes to the closest guess at total points in the championship game. Max is the most points a person can still finish with. Prizes: 1st $500, 2nd $350, 3rd $100, last $50.</p>
+  </details>
 </section>
 
 <style>
-.list{display:flex;flex-direction:column;gap:8px}
-.rd{margin:10px 0 0;font-size:.8rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.g{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.g .hd{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
-.g .hd .wh{font-size:.82rem;color:var(--muted);min-width:0}
-.g .hd .wh b{color:var(--ink);font-weight:600}
-.tag{flex:none;font-size:.72rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
-.tag.final{border-color:transparent;background:var(--ink);color:var(--bg)}
-.edit{flex:none;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:99px;padding:3px 12px;font-size:.82rem;font-weight:600;min-height:30px}
-.mu{font-weight:600}
-.mu .w{color:var(--good)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:.82rem;padding:2px 9px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
-.chip.ok{background:var(--good-bg);border-color:transparent;color:var(--good);font-weight:600}
-.chip.no{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
-.chip.out{color:var(--muted);text-decoration:line-through}
-</style>
-<section aria-labelledby="h-po">
-  <h2 id="h-po">Playoff bracket</h2>
-  <div class="list" id="playoff"></div>
-</section>
-
-<style>
-.filters{display:flex;gap:6px;margin-bottom:10px}
-.filters button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 14px;font-size:.9rem;min-height:34px}
+.filters{display:flex;gap:6px;position:sticky;top:0;background:var(--bg);padding:2px 0 8px;z-index:2}
+.filters button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 8px;font-size:.88rem;min-height:36px}
 .filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
-.sides{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.side{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.list{display:flex;flex-direction:column;gap:6px}
+.rd{margin:8px 0 0;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rd:first-child{margin-top:0}
+.g{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.g .hd{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:24px}
+.g .hd .wh{font-size:.8rem;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.g .hd .wh b{color:var(--ink);font-weight:600}
+.tag{flex:none;font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:99px;background:var(--ink);color:var(--bg)}
+.edit{flex:none;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:99px;padding:2px 12px;font-size:.8rem;font-weight:600;min-height:30px}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.side{border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0;font-size:.95rem}
 .side.cov{background:var(--good-bg);border-color:transparent}
-.side.miss{opacity:.72}
+.side.miss{opacity:.7}
 .side .tm{display:flex;justify-content:space-between;gap:6px;align-items:baseline;font-weight:600;line-height:1.2}
-.side .tm .sc{font-size:1.5rem;font-weight:700;line-height:1}
-.side .sp{font-size:.78rem;color:var(--muted)}
-.side.cov .sp{color:var(--good);font-weight:600}
-.side .who{font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.side .tm small{font-weight:500;color:var(--muted);font-size:.78rem;white-space:nowrap}
+.side .tm .sc{font-size:1.3rem;font-weight:700;line-height:1}
+.side .who{font-size:.82rem;color:var(--muted);overflow-wrap:anywhere;margin-top:2px}
 .side.cov .who{color:var(--good);font-weight:600}
 .empty{color:var(--muted);padding:12px 0}
 </style>
-<section aria-labelledby="h-bw">
-  <h2 id="h-bw">Bowl games</h2>
+<section class="view" id="v-bowls" aria-label="Bowl games" hidden>
   <div class="filters" role="group" aria-label="Show bowl games">
-    <button type="button" data-f="all" aria-pressed="true">All</button>
-    <button type="button" data-f="final" aria-pressed="false">Final</button>
-    <button type="button" data-f="open" aria-pressed="false">Upcoming</button>
+    <button type="button" data-f="open" data-l="Upcoming" aria-pressed="false">Upcoming</button>
+    <button type="button" data-f="final" data-l="Final" aria-pressed="false">Final</button>
+    <button type="button" data-f="all" data-l="All" aria-pressed="false">All</button>
   </div>
   <div class="list" id="bowls"></div>
 </section>
 
+<style>
+.mu{font-weight:600;font-size:.95rem}
+.mu .w{color:var(--good)}
+.grps{display:flex;flex-direction:column;gap:4px}
+.grp{display:flex;gap:8px;align-items:baseline;font-size:.85rem;padding:3px 8px;border-radius:6px;background:var(--bg);overflow-wrap:anywhere}
+.grp b{flex:none;font-weight:600;min-width:6.2em}
+.grp span{color:var(--muted);min-width:0}
+.grp.ok{background:var(--good-bg);color:var(--good)}
+.grp.ok span{color:var(--good);font-weight:600}
+.grp.no{background:var(--bad-bg);color:var(--bad)}
+.grp.no span{color:var(--bad)}
+.grp.out b{text-decoration:line-through;color:var(--muted)}
+</style>
+<section class="view" id="v-playoff" aria-label="Playoff bracket" hidden>
+  <div class="list" id="playoff"></div>
+</section>
+
 </main>
+
+<style>
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+.tabs button{background:none;border:0;border-top:3px solid transparent;min-height:52px;font:600 1.05rem/1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.tabs button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+#menu{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:8}
+#menu[hidden]{display:none}
+#menu .card{background:var(--card);width:100%;max-width:640px;border-radius:14px 14px 0 0;padding:16px 16px 22px;display:flex;flex-direction:column;gap:8px}
+#menu h3{margin:0 0 4px;font:700 1.3rem/1.1 var(--display);text-transform:uppercase}
+#menu p{margin:0;color:var(--muted);font-size:.9rem}
+#menu select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;padding:0 10px;width:100%}
+</style>
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-v="standings" aria-current="page">Standings</button>
+  <button type="button" data-v="bowls">Bowls</button>
+  <button type="button" data-v="playoff">Playoff</button>
+</nav>
+<div id="menu" hidden>
+  <div class="card" role="dialog" aria-label="Menu">
+    <h3>Pool menu</h3>
+    <button type="button" class="big primary" id="m-scan">Scan a paper sheet</button>
+    <button type="button" class="big" id="m-add">Add an entry by hand</button>
+    <select id="m-edit" aria-label="Edit someone's picks"></select>
+    <p id="m-info"></p>
+    <button type="button" class="big" id="m-close">Close</button>
+  </div>
+</div>
 
 <style>
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
@@ -162,7 +202,8 @@ button{cursor:pointer}
 .pk.need button{border-color:var(--gold);border-width:2px}
 .pk button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
 #entry .row{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding:10px 0}
-#entry .row button,.big{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;padding:0 12px}
+#entry .row button,.big{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;padding:0 12px;width:100%}
+#entry .row button{width:auto}
 #entry .row .save,.big.primary{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 #entry .err{margin:0;color:var(--bad);font-size:.9rem}
 </style>
@@ -353,7 +394,8 @@ let extra = bakedPlayers();   // entries added or corrected in the app, by id
 let saved = {};               // the entries that are in the shared store right now
 let db = null, ask = null;    // shared store and Claude, once they answer
 let canEdit = false;
-let filter = "all";
+let filter = "";           // "" = pick a sensible default
+let view = "standings";
 let open = null;              // id of the game being edited
 let draft = {};
 let ed = null;                // the entry being added or edited
@@ -375,76 +417,75 @@ function renderStandings(s) {
     li.append(el("div", "rk num", String(o.rank)));
     const mid = el("div");
     mid.append(el("div", "nm", o.name));
-    mid.append(el("div", "dt", "Bowls " + o.bw + "–" + o.bl + " · Playoff " + o.po + " · Max " + o.max));
+    mid.append(el("div", "dt", o.bw + "–" + o.bl + " bowls · " + o.po + " playoff · max " + o.max));
+    if (any) {
+      const money = [];
+      for (let k = o.rank - 1; k < o.rank - 1 + o.tied; k++) { const v = prizeAt(k, n); if (v) money.push("$" + v); }
+      if (money.length) mid.append(el("div", "pz", (o.tied > 1 ? "Tied " + ord(o.rank) : o.rank === n && n > 3 ? "Last" : ord(o.rank)) + " · " + money.join(" / ")));
+    }
     li.append(mid);
     const pt = el("div", "pt num");
     pt.append(el("b", null, String(o.total)), el("span", null, o.total === 1 ? "point" : "points"));
     li.append(pt);
-    const foot = el("div", "pz");
-    if (any) {
-      const money = [];
-      for (let k = o.rank - 1; k < o.rank - 1 + o.tied; k++) { const v = prizeAt(k, n); if (v) money.push("$" + v); }
-      const last = o.rank === n && n > 3;
-      if (o.tied > 1) foot.append(el("span", null, "Tied for " + ord(o.rank) + (money.length ? " · " + money.join(" / ") + " at stake" : "")));
-      else if (money.length) foot.append(el("span", null, (last ? "Last place" : ord(o.rank) + " place") + " · " + money[0] + " if it ended now"));
-    }
-    if (canEdit) {
-      const b = el("button", "link", "Edit picks");
-      b.type = "button";
-      b.setAttribute("aria-label", "Edit picks for " + o.name);
-      b.addEventListener("click", () => openEntry(o.p.id));
-      foot.append(b);
-    }
-    if (foot.childNodes.length) li.append(foot);
     ol.append(li);
   }
   $("st-actions").hidden = !canEdit;
   $("progress").textContent = n + " entries · " + s.bowlsDone + " of " + BOWLS.length + " bowls final · " + s.poDone + " of " + PO.length + " playoff games final";
 }
 
-function head(id, date, name, done) {
+function head(id, label, sub, done) {
   const hd = el("div", "hd");
   const wh = el("div", "wh");
-  wh.append(el("b", null, name), document.createTextNode(" · " + date));
+  wh.append(el("b", null, label));
+  if (sub) wh.append(document.createTextNode(" · " + sub));
   hd.append(wh);
   if (canEdit) {
-    const b = el("button", "edit", done ? "Edit" : "Enter result");
+    const b = el("button", "edit", done ? "Edit" : "Result");
     b.type = "button";
-    b.setAttribute("aria-label", (done ? "Edit result for " : "Enter result for ") + name);
+    b.setAttribute("aria-label", (done ? "Edit result for " : "Enter result for ") + label);
     b.addEventListener("click", () => openSheet(id));
     hd.append(b);
-  } else hd.append(el("span", "tag" + (done ? " final" : ""), done ? "Final" : "Upcoming"));
+  } else if (done) hd.append(el("span", "tag", "Final"));
   return hd;
 }
 
 function renderBowls(PL) {
   const box = $("bowls");
   box.replaceChildren();
-  let shown = 0;
+  const done = BOWLS.filter(g => R[g[0]]).length, left = BOWLS.length - done;
+  const f = filter || (left ? "open" : "all");
+  const counts = { open: left, final: done, all: BOWLS.length };
+  document.querySelectorAll(".filters button").forEach(b => {
+    b.setAttribute("aria-pressed", String(b.dataset.f === f));
+    b.textContent = b.dataset.l + " " + counts[b.dataset.f];
+  });
+  let date = "", shown = 0;
   BOWLS.forEach((g, k) => {
     const r = R[g[0]];
-    if ((filter === "final" && !r) || (filter === "open" && r)) return;
+    if ((f === "final" && !r) || (f === "open" && r)) return;
     shown++;
+    if (g[1] !== date) { date = g[1]; box.append(el("p", "rd", date)); }
     const card = el("article", "g");
-    card.append(head(g[0], g[1], g[2], !!r));
+    card.append(head(g[0], g[2], "", !!r));
     const sides = el("div", "sides");
     const c = r ? cover(g, r) : -1;
     for (const t of [0, 1]) {
       const side = el("div", "side" + (c === t ? " cov" : c >= 0 ? " miss" : ""));
       const tm = el("div", "tm");
-      tm.append(el("span", null, g[3 + t]));
+      const nm = el("span", null, g[3 + t] + " ");
+      if (g[5] === t) nm.append(el("small", null, "−" + g[6]));
+      tm.append(nm);
       if (r) tm.append(el("span", "sc num", String(t === 0 ? r.a : r.b)));
       side.append(tm);
-      const line = g[5] === t ? "Favorite −" + g[6] : "Underdog +" + g[6];
-      side.append(el("div", "sp", c === t ? line + " · covered" : line));
       const who = PL.filter(p => p.bowl[k] === String(t)).map(p => p.name);
-      side.append(el("div", "who", who.length ? who.join(", ") : "No one"));
+      side.append(el("div", "who", (c === t ? "✓ " : "") + (who.length ? who.join(", ") : "No one")));
+      if (c === t) side.setAttribute("aria-label", g[3 + t] + " covered the spread");
       sides.append(side);
     }
     card.append(sides);
     box.append(card);
   });
-  if (!shown) box.append(el("p", "empty", filter === "final" ? "No bowl results entered yet." : "Every bowl game has a result."));
+  if (!shown) box.append(el("p", "empty", f === "final" ? "No bowl results yet." : "Every bowl game has a result."));
 }
 
 function renderPlayoff(s, PL) {
@@ -455,25 +496,25 @@ function renderPlayoff(s, PL) {
     if (g.rd !== rd) { rd = g.rd; box.append(el("p", "rd", rd + " · " + g.pts + " points each")); }
     const r = R[g.id];
     const card = el("article", "g");
-    card.append(head(g.id, g.date, g.name, !!r));
-    const mu = el("div", "mu");
+    card.append(head(g.id, g.teams ? g.name.replace(/No\. \d+ /g, "") : g.name, g.date, !!r));
     if (r) {
+      const mu = el("div", "mu");
       mu.append(el("span", "w", r.w + " won"));
       if (g.id === "f" && typeof r.total === "number") mu.append(document.createTextNode(" · " + r.total + " total points"));
-    } else if (!g.teams) {
-      const parts = (g.seed ? [g.seed] : []).concat(g.from.map(f => R[f] ? R[f].w : cands(POX[f], R).join(" / ")));
-      mu.textContent = g.from.length === 2 && cands(g, R).length > 4 ? POX[g.from[0]].name + " winner vs " + POX[g.from[1]].name + " winner" : parts.join(" vs ");
+      card.append(mu);
     }
-    if (mu.childNodes.length) card.append(mu);
-    const chips = el("div", "chips");
-    for (const p of PL) {
-      const pick = p.po[j];
-      const cls = !pick ? " out" : r ? (pick === r.w ? " ok" : " no") : (s.dead.has(pick) ? " out" : "");
-      const chip = el("span", "chip" + cls, p.name + ": " + (pick || "no pick") + (g.id === "f" && p.tb !== null ? " (" + p.tb + ")" : ""));
-      if (pick && cls === " out") chip.title = pick + " is eliminated";
-      chips.append(chip);
+    const grps = el("div", "grps");
+    for (const team of allC(g).concat("")) {
+      const who = PL.filter(p => p.po[j] === team);
+      if (!who.length) continue;
+      const cls = !team ? " out" : r ? (team === r.w ? " ok" : " no") : (s.dead.has(team) ? " out" : "");
+      const row = el("div", "grp" + cls);
+      row.append(el("b", null, team || "No pick"));
+      row.append(el("span", null, who.map(p => p.name + (g.id === "f" && p.tb !== null ? " (" + p.tb + ")" : "")).join(", ")));
+      if (team && cls === " out") row.title = team + " is eliminated";
+      grps.append(row);
     }
-    card.append(chips);
+    card.append(grps);
     box.append(card);
   });
 }
@@ -574,13 +615,46 @@ $("sheet-form").addEventListener("submit", ev => {
 $("sheet-clear").addEventListener("click", () => { if (db && open) { const id = open; write(() => db.doc("results/" + id).delete(), closeSheet, sheetError, $("sheet-save")); } });
 $("sheet-cancel").addEventListener("click", closeSheet);
 $("sheet").addEventListener("click", ev => { if (ev.target === $("sheet")) closeSheet(); });
-addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); } });
+addEventListener("keydown", ev => { if (ev.key === "Escape") { if (open) closeSheet(); else if (ed) closeEntry(); else if (!$("menu").hidden) closeMenu(); } });
 
 document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
   filter = b.dataset.f;
-  document.querySelectorAll(".filters button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   renderBowls(players());
+  $("scroll").scrollTop = 0;
 }));
+
+// ---------- Tabs and menu ----------
+const VIEWS = ["standings", "bowls", "playoff"];
+function show(v, quiet) {
+  if (!VIEWS.includes(v)) v = "standings";
+  view = v;
+  for (const x of VIEWS) $("v-" + x).hidden = x !== v;
+  document.querySelectorAll(".tabs button").forEach(b => { if (b.dataset.v === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  $("scroll").scrollTop = 0;
+  if (!quiet) { try { history.replaceState(null, "", "#" + v); } catch (e) { location.hash = v; } }
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => show(b.dataset.v)));
+addEventListener("hashchange", () => show(location.hash.slice(1), true));
+function openMenu() {
+  $("m-scan").hidden = !(canEdit && ask);
+  $("m-add").hidden = !canEdit;
+  const sel = $("m-edit");
+  sel.hidden = !canEdit;
+  sel.replaceChildren();
+  const first = el("option", null, "Edit someone's picks…"); first.value = ""; sel.append(first);
+  for (const p of players()) { const o = el("option", null, p.name); o.value = p.id; sel.append(o); }
+  $("m-info").textContent = canEdit
+    ? "Tap Result on any game to enter a final score."
+    : "This page is view-only. New sheets and scores are added in the Claude version of the app and show up here each morning.";
+  $("menu").hidden = false;
+}
+function closeMenu() { $("menu").hidden = true; }
+$("menu-btn").addEventListener("click", openMenu);
+$("m-close").addEventListener("click", closeMenu);
+$("menu").addEventListener("click", ev => { if (ev.target === $("menu")) closeMenu(); });
+$("m-add").addEventListener("click", () => { closeMenu(); openEntry(null); });
+$("m-scan").addEventListener("click", () => { closeMenu(); openEntry(null); try { $("scan-files").click(); } catch (e) {} });
+$("m-edit").addEventListener("change", ev => { const id = ev.target.value; if (id) { closeMenu(); openEntry(id); } });
 
 // ---------- Adding or editing an entry ----------
 function openEntry(id) {
@@ -725,6 +799,7 @@ $("scan-go").addEventListener("click", async () => {
 // ---------- Shared results and entries ----------
 function note(msg) { const n = $("note"); n.textContent = msg || ""; n.hidden = !msg; }
 function start(state) {
+  show(location.hash.slice(1) || (state && state.view) || "standings", true);
   render();
   const asOf = "Showing results as of " + BAKED_AS_OF + ".";
   const timer = setTimeout(() => note(asOf), 10000);
@@ -758,7 +833,7 @@ function start(state) {
   }).catch(() => { clearTimeout(timer); render(); note(asOf); });
 }
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ open, draft, ed }));
+if (hot && hot.snapshot) hot.snapshot(() => ({ open, draft, ed, view }));
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 </script>
 </body>
