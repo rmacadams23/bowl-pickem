@@ -167,7 +167,7 @@ button{cursor:pointer}
 .dayhd.today b{color:var(--accent)}
 .kinds button{flex:1;background:none;border:1px solid var(--line);border-radius:8px;padding:3px 4px;font-size:.8rem;min-height:30px;color:var(--muted)}
 .kinds button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--card)}
-@media (min-width:760px){.view,#person .wrap{max-width:1500px}.tiles{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#standings{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
+@media (min-width:760px){.view{max-width:1500px}.tiles{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#standings{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
 .ghead{display:flex;flex-direction:column;gap:2px}
 .ghead .hd{min-height:28px;flex-wrap:nowrap}
 .hdr{display:flex;align-items:center;gap:6px;flex:none}
@@ -234,10 +234,10 @@ button{cursor:pointer}
 #fpick .row{display:flex;gap:8px}
 </style>
 <style>
-#person{position:fixed;inset:0;background:var(--bg);z-index:8;overflow:auto}
+#person{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8;display:flex;align-items:flex-start;justify-content:center;padding:10px}
 #person[hidden]{display:none}
-#person .wrap{max-width:640px;margin:0 auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:10px}
-#person .ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:4px 0}
+#person .wrap{width:100%;max-width:760px;max-height:88%;overflow-y:auto;background:var(--bg);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.35);padding:4px 14px 16px;display:flex;flex-direction:column;gap:10px}
+#person .ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:10px 0 6px;z-index:1}
 #person h3{margin:0;font:700 1.7rem/1.1 var(--display);text-transform:uppercase}
 #person .psum{margin:0;color:var(--muted);font-size:.9rem}
 #person .prow{display:flex;gap:8px}
@@ -883,7 +883,7 @@ function drawPerson() {
     grid.append(row);
   }
 }
-function openPerson(id) { personId = id; $("person").hidden = false; drawPerson(); $("person").scrollTop = 0; }
+function openPerson(id) { personId = id; $("person").hidden = false; drawPerson(); document.querySelector("#person .wrap").scrollTop = 0; }
 function closePerson() { personId = ""; $("person").hidden = true; }
 
 let lastS = null;
@@ -1186,6 +1186,7 @@ document.querySelectorAll(".filters button").forEach(b => b.addEventListener("cl
 }));
 document.querySelectorAll(".kinds button").forEach(b => b.addEventListener("click", () => { kind = b.dataset.k; render(); $("scroll").scrollTop = 0; }));
 $("p-close").addEventListener("click", closePerson);
+$("person").addEventListener("click", ev => { if (ev.target === $("person")) closePerson(); });
 $("search-btn").addEventListener("click", openSearch);
 $("s-close").addEventListener("click", closeSearch);
 $("s-q").addEventListener("input", drawSearch);
