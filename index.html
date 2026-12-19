@@ -85,7 +85,7 @@ button{cursor:pointer}
   <div id="st-actions" hidden><button type="button" class="big primary" id="add-entry">Scan or add a sheet</button></div>
   <details class="rules">
     <summary>How scoring works</summary>
-    <p>Bowl picks score 1 point each, against the spread. Playoff picks score 2, 3, 4 and 5 points by round, straight up. A tie at the end goes to the closest guess at total points in the championship game. Max is the most points a person can still finish with. Prizes: 1st $500, 2nd $350, 3rd $100, last $50.</p>
+    <p>On this site, scores of games in progress come from ESPN and refresh every 30 seconds; a finished game counts in the standings as soon as ESPN marks it final. Bowl picks score 1 point each, against the spread. Playoff picks score 2, 3, 4 and 5 points by round, straight up. A tie at the end goes to the closest guess at total points in the championship game. Max is the most points a person can still finish with. Prizes: 1st $500, 2nd $350, 3rd $100, last $50.</p>
   </details>
 </section>
 
@@ -101,6 +101,9 @@ button{cursor:pointer}
 .g .hd .wh{font-size:.8rem;color:var(--muted);min-width:0;overflow-wrap:anywhere}
 .g .hd .wh b{color:var(--ink);font-weight:600}
 .tag{flex:none;font-size:.68rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:99px;background:var(--ink);color:var(--bg)}
+.tag.live{background:var(--bad);color:#fff}
+.side.ahead{border-color:var(--good);border-style:dashed}
+.livecap{font-size:.8rem;color:var(--good);font-weight:600}
 .edit{flex:none;background:none;border:1px solid var(--accent);color:var(--accent);border-radius:99px;padding:2px 12px;font-size:.8rem;font-weight:600;min-height:30px}
 .sides{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .side{border:1px solid var(--line);border-radius:8px;padding:5px 8px;min-width:0;font-size:.95rem}
@@ -456,6 +459,9 @@ let view = "standings";
 let open = null;              // id of the game being edited
 let draft = {};
 let ed = null;                // the entry being added or edited
+let LIVE = {};                // live game states from the scoreboard, by game id
+let E = R;                    // results in effect: saved ones, plus finals the scoreboard reports
+function eff() { const o = {}; for (const id in LIVE) if (LIVE[id].final) o[id] = LIVE[id].final; return Object.assign(o, R); }
 const BIG = 8;                // above this many entries, show counts and tuck the names away
 let follows = [];             // ids of the entries this viewer follows (kept on this device only)
 try {
@@ -527,26 +533,27 @@ function renderStandings(s) {
   $("progress").textContent = n + " entries · " + s.bowlsDone + " of " + BOWLS.length + " bowls final · " + s.poDone + " of " + PO.length + " playoff games final";
 }
 
-function head(id, label, sub, done) {
+function head(id, label, sub, done, liveText) {
   const hd = el("div", "hd");
   const wh = el("div", "wh");
   wh.append(el("b", null, label));
   if (sub) wh.append(document.createTextNode(" · " + sub));
   hd.append(wh);
+  if (liveText) hd.append(el("span", "tag live", liveText));
   if (canEdit) {
     const b = el("button", "edit", done ? "Edit" : "Result");
     b.type = "button";
     b.setAttribute("aria-label", (done ? "Edit result for " : "Enter result for ") + label);
     b.addEventListener("click", () => openSheet(id));
     hd.append(b);
-  } else if (done) hd.append(el("span", "tag", "Final"));
+  } else if (done && !liveText) hd.append(el("span", "tag", "Final"));
   return hd;
 }
 
 function renderBowls(PL) {
   const box = $("bowls");
   box.replaceChildren();
-  const done = BOWLS.filter(g => R[g[0]]).length, left = BOWLS.length - done;
+  const done = BOWLS.filter(g => E[g[0]]).length, left = BOWLS.length - done;
   const f = filter || (left ? "open" : "all");
   const counts = { open: left, final: done, all: BOWLS.length };
   document.querySelectorAll(".filters button").forEach(b => {
@@ -555,21 +562,22 @@ function renderBowls(PL) {
   });
   let date = "", shown = 0;
   BOWLS.forEach((g, k) => {
-    const r = R[g[0]];
+    const r = E[g[0]];
+    const lv = !r && LIVE[g[0]] && LIVE[g[0]].state === "in" ? LIVE[g[0]] : null;
     if ((f === "final" && !r) || (f === "open" && r)) return;
     shown++;
     if (g[1] !== date) { date = g[1]; box.append(el("p", "rd", date)); }
     const card = el("article", "g");
-    card.append(head(g[0], g[2], when(g[0]), !!r));
+    card.append(head(g[0], g[2], when(g[0]), !!r, lv ? "Live · " + lv.detail : ""));
     const sides = el("div", "sides");
-    const c = r ? cover(g, r) : -1;
+    const c = r ? cover(g, r) : -1, lc = lv ? cover(g, lv) : -1;
     for (const t of [0, 1]) {
-      const side = el("div", "side" + (c === t ? " cov" : c >= 0 ? " miss" : ""));
+      const side = el("div", "side" + (c === t ? " cov" : c >= 0 ? " miss" : lc === t ? " ahead" : ""));
       const tm = el("div", "tm");
       const nm = el("span", null, g[3 + t] + " ");
       if (g[5] === t) nm.append(el("small", null, "−" + g[6]));
       tm.append(nm);
-      if (r) tm.append(el("span", "sc num", String(t === 0 ? r.a : r.b)));
+      if (r || lv) tm.append(el("span", "sc num", String(t === 0 ? (r || lv).a : (r || lv).b)));
       side.append(tm);
       const who = PL.filter(p => p.bowl[k] === String(t));
       if (who.some(isF)) side.classList.add("mine");
@@ -578,6 +586,7 @@ function renderBowls(PL) {
       sides.append(side);
     }
     card.append(sides);
+    if (lv) card.append(el("div", "livecap", g[3 + lc] + " is covering the spread right now"));
     if (PL.length > BIG) card.append(namesBox(g[0], [0, 1].map(t => [g[3 + t], PL.filter(p => p.bowl[k] === String(t))])));
     box.append(card);
   });
@@ -590,9 +599,11 @@ function renderPlayoff(s, PL) {
   let rd = "";
   PO.forEach((g, j) => {
     if (g.rd !== rd) { rd = g.rd; box.append(el("p", "rd", rd + " · " + g.pts + " points each")); }
-    const r = R[g.id];
+    const r = E[g.id];
+    const lv = !r && LIVE[g.id] && LIVE[g.id].state === "in" && LIVE[g.id].t ? LIVE[g.id] : null;
     const card = el("article", "g");
-    card.append(head(g.id, g.teams ? g.name.replace(/No\. \d+ /g, "") : g.name, g.date + " · " + when(g.id), !!r));
+    card.append(head(g.id, g.teams ? g.name.replace(/No\. \d+ /g, "") : g.name, g.date + " · " + when(g.id), !!r, lv ? "Live · " + lv.detail : ""));
+    if (lv) card.append(el("div", "mu", lv.t[0].n + " " + lv.t[0].s + ", " + lv.t[1].n + " " + lv.t[1].s));
     if (r) {
       const mu = el("div", "mu");
       mu.append(el("span", "w", r.w + " won"));
@@ -620,7 +631,8 @@ function renderPlayoff(s, PL) {
 }
 
 function render() {
-  const PL = players(), s = score(R, PL);
+  E = eff();
+  const PL = players(), s = score(E, PL);
   renderStandings(s);
   renderPlayoff(s, PL);
   renderBowls(PL);
@@ -659,7 +671,7 @@ function openSheet(id, keepDraft) {
     const sel = el("select");
     sel.id = "po-w";
     const blank = el("option", null, "Choose a team"); blank.value = ""; sel.append(blank);
-    for (const t of cands(g, R)) { const o = el("option", null, t); o.value = t; sel.append(o); }
+    for (const t of cands(g, E)) { const o = el("option", null, t); o.value = t; sel.append(o); }
     sel.value = draft["po-w"] ?? (r ? r.w : "");
     sel.addEventListener("change", () => { draft["po-w"] = sel.value; });
     f.append(field("Winner", sel));
@@ -743,6 +755,49 @@ function siteNote() {
   try { if (updatedAt) when = new Date(updatedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); } catch (e) {}
   note((when ? "Updated " + when + "." : "") + (canEdit ? " Editing is unlocked on this phone; changes go live for everyone in about a minute." : ""));
 }
+// ---------- Live scores (on the GitHub site) ----------
+// ESPN's public scoreboard. Games in progress show their score; finished games count in the standings
+// right away, until the saved result in data.json takes over.
+const ALIAS = { "App State": "Appalachian State" };
+function readLive(j) {
+  const out = {};
+  for (const e of (j && j.events) || []) {
+    try {
+      const cs = e.competitions[0].competitors;
+      if (cs.length !== 2) continue;
+      const t = cs.map(c => ({ n: ALIAS[c.team.location] || String(c.team.location), s: parseInt(c.score, 10) || 0 }));
+      const st = e.status.type, over = st.state === "post" && st.completed === true && t[0].s !== t[1].s;
+      const item = { state: String(st.state), detail: String(st.shortDetail || "").slice(0, 30) };
+      const g = BOWLS.find(x => (x[3] === t[0].n && x[4] === t[1].n) || (x[3] === t[1].n && x[4] === t[0].n));
+      let id;
+      if (g) {
+        id = g[0];
+        item.a = t.find(x => x.n === g[3]).s; item.b = t.find(x => x.n === g[4]).s;
+        if (over) item.final = clean(id, { a: item.a, b: item.b });
+      } else {
+        const p = PO.find(x => !out[x.id] && t.every(y => allC(x).includes(y.n)));
+        if (!p) continue;
+        id = p.id; item.t = t;
+        if (over) { const w = t[0].s > t[1].s ? t[0].n : t[1].n; item.final = clean(id, id === "f" ? { w, total: t[0].s + t[1].s } : { w }); }
+      }
+      out[id] = item;
+    } catch (err) {}
+  }
+  return out;
+}
+let liveTimer = 0;
+async function pollLive() {
+  clearTimeout(liveTimer);
+  try {
+    if (document.visibilityState !== "hidden") {
+      const res = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?groups=80&limit=100", { cache: "no-store" });
+      if (res.ok) { LIVE = readLive(await res.json()); render(); }
+    }
+  } catch (e) {}
+  liveTimer = setTimeout(pollLive, Object.values(LIVE).some(x => x.state === "in") ? 30000 : 120000);
+}
+if (!onClaude) document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pollLive(); });
+
 const store = {
   setResult: (id, body) => db ? db.doc("results/" + id).set(body) : ghSave(d => { d.results[id] = body; }),
   delResult: id => db ? db.doc("results/" + id).delete() : ghSave(d => { delete d.results[id]; }),
@@ -760,6 +815,7 @@ async function siteStart() {
     if (!res.ok) throw 0;
     applyData(await res.json());
   } catch (e) { note(asOf); }
+  pollLive();
   if (token) {
     try { const cur = await ghLoad(); canEdit = true; applyData(cur.data); }
     catch (e) { canEdit = false; note("The saved GitHub token no longer works. Open the menu to lock editing and unlock it again."); }
