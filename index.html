@@ -52,7 +52,7 @@ button{cursor:pointer}
 
 <style>
 .sub{margin:0 0 8px;color:var(--muted);font-size:.85rem}
-#standings{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#standings{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
 .st{cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-items:center;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .st .dt,.st .pz{grid-column:1/-1}
 .st .nm{overflow-wrap:anywhere}
@@ -142,14 +142,17 @@ button{cursor:pointer}
 .grp.no span{color:var(--bad)}
 .grp.out b{text-decoration:line-through;color:var(--muted)}
 .grp.mine{box-shadow:inset 0 0 0 2px var(--accent)}
-#games,#p-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-#games .rd,#games .lead-in,#p-list .rd{grid-column:1/-1}
-#games .g{padding:7px 8px;gap:5px}
-#games .g .hd{flex-wrap:wrap;gap:4px 6px}
-#games .sides{grid-template-columns:1fr;gap:4px}
-#games .grp{flex-direction:column;gap:0}
-#games .grp b{min-width:0}
-@media (min-width:760px){.view,#person .wrap{max-width:1040px}#games,#standings,#p-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#games,#p-list{display:flex;flex-direction:column;gap:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}
+.tiles .g{padding:7px 8px;gap:5px}
+.tiles .g .hd{flex-wrap:wrap;gap:4px 6px}
+.tiles .sides{grid-template-columns:1fr;gap:4px}
+.tiles .grp{flex-direction:column;gap:0}
+.tiles .grp b{min-width:0}
+.kinds{display:flex;gap:6px}
+.kinds button{flex:1;background:none;border:1px solid var(--line);border-radius:8px;padding:3px 4px;font-size:.8rem;min-height:30px;color:var(--muted)}
+.kinds button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--card)}
+@media (min-width:760px){.view,#person .wrap{max-width:1500px}.tiles{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}#standings{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
 .kind{display:inline-block;font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:4px;margin-right:6px;border:1px solid var(--line);color:var(--muted);vertical-align:1px}
 .kind.po{background:var(--gold);border-color:var(--gold);color:var(--bg)}
 .lead-in{margin:0 0 4px;color:var(--muted);font-size:.9rem}
@@ -161,6 +164,11 @@ button{cursor:pointer}
       <button type="button" data-f="open" data-l="Upcoming" aria-pressed="false">Upcoming</button>
       <button type="button" data-f="final" data-l="Final" aria-pressed="false">Final</button>
       <button type="button" data-f="all" data-l="All" aria-pressed="false">All</button>
+    </div>
+    <div class="kinds" role="group" aria-label="Type of game">
+      <button type="button" data-k="" aria-pressed="true">Bowls + playoff</button>
+      <button type="button" data-k="bowl" aria-pressed="false">Bowls only</button>
+      <button type="button" data-k="po" aria-pressed="false">Playoff only</button>
     </div>
   </div>
   <div class="list" id="games"></div>
@@ -209,7 +217,7 @@ button{cursor:pointer}
 #person h3{margin:0;font:700 1.7rem/1.1 var(--display);text-transform:uppercase}
 #person .psum{margin:0;color:var(--muted);font-size:.9rem}
 #person .prow{display:flex;gap:8px}
-#p-list{align-items:stretch}
+
 .pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;align-items:center;align-content:start;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .pick b{font-weight:600}
 .pick small{grid-column:1;color:var(--muted);font-size:.78rem}
@@ -514,7 +522,8 @@ let saved = {};               // the entries that are in the shared store right 
 let db = null, ask = null;    // shared store and Claude, once they answer
 let canEdit = false;
 let filter = "";           // "" = pick a sensible default
-let find = "";             // text typed into "Find a team"
+let find = "";             // unused: search lives in the header popup
+let kind = "";             // "" both, "bowl" or "po"
 let view = "standings";
 let open = null;              // id of the game being edited
 let draft = {};
@@ -694,34 +703,33 @@ function renderGames(PL, s) {
   const box = $("games");
   box.replaceChildren();
   const today = todayET();
-  const todays = GAMES.filter(x => x.date === today || isLive(x.id));
-  const done = GAMES.filter(x => E[x.id]).length;
+  const base = GAMES.filter(x => !kind || (kind === "po") === x.po);
+  const todays = base.filter(x => x.date === today || isLive(x.id));
+  const done = base.filter(x => E[x.id]).length;
   const f = filter || (todays.length ? "today" : "open");
-  const counts = { today: todays.length, open: GAMES.length - done, final: done, all: GAMES.length };
+  const counts = { today: todays.length, open: base.length - done, final: done, all: base.length };
   document.querySelectorAll(".filters button").forEach(b => {
-    b.setAttribute("aria-pressed", String(!find && b.dataset.f === f));
+    b.setAttribute("aria-pressed", String(b.dataset.f === f));
     b.textContent = b.dataset.l + " " + counts[b.dataset.f];
   });
-  const q = find.trim().toLowerCase();
+  document.querySelectorAll(".kinds button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === kind)));
+  const what = kind === "po" ? "playoff games" : kind === "bowl" ? "bowl games" : "games";
   let list, lead = "";
-  if (q) {
-    list = GAMES.filter(x => (x.po ? cands(x.g, E).concat(x.g.name) : [x.g[3], x.g[4], x.g[2]]).some(n => n.toLowerCase().includes(q)));
-    lead = list.length ? "" : "No game matches “" + find.trim().slice(0, 30) + "”.";
-  } else if (f === "today") {
+  if (f === "today") {
     list = todays;
     if (!list.length) {
-      const next = GAMES.find(x => !E[x.id]);
-      list = next ? GAMES.filter(x => x.date === next.date) : [];
-      lead = next ? "No games today. Next up:" : "Every game has been played.";
+      const next = base.find(x => !E[x.id]);
+      list = next ? base.filter(x => x.date === next.date) : [];
+      lead = next ? "No " + what + " today. Next up:" : "Every game has been played.";
     }
-  } else if (f === "open") { list = GAMES.filter(x => !E[x.id]); if (!list.length) lead = "Every game has been played."; }
-  else if (f === "final") { list = GAMES.filter(x => E[x.id]).reverse(); if (!list.length) lead = "No results yet."; }
-  else list = GAMES;
+  } else if (f === "open") { list = base.filter(x => !E[x.id]); if (!list.length) lead = "Every game has been played."; }
+  else if (f === "final") { list = base.filter(x => E[x.id]).reverse(); if (!list.length) lead = "No results yet."; }
+  else list = base;
   if (lead) box.append(el("p", "lead-in", lead));
-  let date = "";
+  let date = "", grid = null;
   for (const x of list) {
-    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date + (date === today ? " · Today" : ""))); }
-    box.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
+    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date + (date === today ? " · Today" : ""))); grid = el("div", "tiles"); box.append(grid); }
+    grid.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
   }
 }
 
@@ -744,10 +752,10 @@ function drawSearch() {
     box.append(b);
   }
   if (!people.length && !games.length) { box.append(el("p", "lead-in", "Nothing matches “" + raw.slice(0, 30) + "”. Check the spelling, or try the bowl's name.")); return; }
-  let date = "";
+  let date = "", grid = null;
   for (const x of games) {
-    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date)); }
-    box.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
+    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date)); grid = el("div", "tiles"); box.append(grid); }
+    grid.append(x.po ? poCard(x, PL, s) : bowlCard(x, PL));
   }
 }
 function openSearch() { searching = true; $("search").hidden = false; drawSearch(); $("s-q").focus(); }
@@ -765,9 +773,9 @@ function drawPerson() {
   $("p-edit").hidden = !canEdit;
   const box = $("p-list");
   box.replaceChildren();
-  let date = "";
+  let date = "", grid = null;
   for (const x of GAMES) {
-    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date)); }
+    if (x.date !== date) { date = x.date; box.append(el("p", "rd", date)); grid = el("div", "tiles"); box.append(grid); }
     const g = x.g, r = E[x.id], lv = isLive(x.id) ? LIVE[x.id] : null;
     const row = el("div", "pick");
     let main, sub, mk = "", cls = "", sp = "", spCls = "";
@@ -791,7 +799,7 @@ function drawPerson() {
     row.append(bEl);
     if (mk) row.append(el("span", "mk " + cls, mk));
     row.append(el("small", null, sub));
-    box.append(row);
+    grid.append(row);
   }
 }
 function openPerson(id) { personId = id; $("person").hidden = false; drawPerson(); $("person").scrollTop = 0; }
@@ -1032,6 +1040,7 @@ document.querySelectorAll(".filters button").forEach(b => b.addEventListener("cl
   render();
   $("scroll").scrollTop = 0;
 }));
+document.querySelectorAll(".kinds button").forEach(b => b.addEventListener("click", () => { kind = b.dataset.k; render(); $("scroll").scrollTop = 0; }));
 $("p-close").addEventListener("click", closePerson);
 $("search-btn").addEventListener("click", openSearch);
 $("s-close").addEventListener("click", closeSearch);
