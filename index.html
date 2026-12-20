@@ -59,6 +59,7 @@ button{cursor:pointer}
 
 <style>
 .sub{margin:0 0 8px;color:var(--muted);font-size:.85rem}
+#standings .dt span{display:block;white-space:nowrap}
 #standings{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
 .st{cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-items:center;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .st .dt,.st .pz{grid-column:1/-1}
@@ -584,7 +585,7 @@ function cleanPlayer(id, d) {
 }
 function prizeAt(k, n) { return k === 0 ? 500 : k === 1 ? 350 : k === 2 ? 100 : k === n - 1 && n > 3 ? 50 : 0; }
 function score(R, PL) {
-  const rows = PL.map((p, i) => ({ p, name: p.name, i, bw: 0, bl: 0, po: 0, max: 0, tb: p.tb }));
+  const rows = PL.map((p, i) => ({ p, name: p.name, i, bw: 0, bl: 0, po: 0, pw: 0, pl: 0, max: 0, tb: p.tb }));
   let bowlsDone = 0, poDone = 0;
   BOWLS.forEach((g, k) => {
     const r = R[g[0]];
@@ -598,7 +599,7 @@ function score(R, PL) {
   for (const g of PO) if (R[g.id]) allC(g).forEach(t => { if (t !== R[g.id].w) dead.add(t); });
   PO.forEach((g, j) => {
     const r = R[g.id];
-    if (r) { poDone++; rows.forEach(o => { if (o.p.po[j] === r.w) o.po += g.pts; }); }
+    if (r) { poDone++; rows.forEach(o => { if (o.p.po[j] === r.w) { o.po += g.pts; o.pw++; } else if (o.p.po[j]) o.pl++; }); }
     else rows.forEach(o => { if (o.p.po[j] && !dead.has(o.p.po[j])) o.max += g.pts; });
   });
   rows.forEach(o => { o.total = o.bw + o.po; o.max += o.total; });
@@ -613,6 +614,9 @@ function score(R, PL) {
   return { rows, bowlsDone, poDone, dead, tot };
 }
 //--UI--
+// Where a total comes from, both parts in points with the win–loss record beside each.
+const pts = n => n + (n === 1 ? " pt" : " pts");
+const split = o => "Bowls: " + pts(o.bw) + " (" + o.bw + "–" + o.bl + ") · Playoff: " + pts(o.po) + " (" + o.pw + "–" + o.pl + ")";
 
 // ---------- Page ----------
 const $ = id => document.getElementById(id);
@@ -697,7 +701,9 @@ function renderStandings(s) {
     li.append(el("div", "rk num", String(o.rank)));
     const mid = el("div"), below = [];
     mid.append(el("div", "nm", (isF(o.p) ? "★ " : "") + o.name));
-    below.push(el("div", "dt", o.bw + "–" + o.bl + " bowls · " + o.po + " playoff · max " + o.max));
+    const dt = el("div", "dt");
+    for (const part of (split(o) + " · Can reach " + o.max).split(" · ")) dt.append(el("span", null, part)); // one fact per line
+    below.push(dt);
     if (any) {
       const money = [];
       for (let k = o.rank - 1; k < o.rank - 1 + o.tied; k++) { const v = prizeAt(k, n); if (v) money.push("$" + v); }
@@ -722,7 +728,7 @@ function renderStandings(s) {
     row.append(el("span", "num", (o.tied > 1 ? "T" : "") + o.rank), el("b", null, o.name), el("span", "num", o.total + (o.total === 1 ? " pt" : " pts")));
     me.append(row);
   }
-  if (mine.length === 1) me.append(el("small", null, ord(mine[0].rank) + " of " + n + " · " + mine[0].bw + "–" + mine[0].bl + " on bowls · " + mine[0].po + " playoff points · can still reach " + mine[0].max));
+  if (mine.length === 1) me.append(el("small", null, ord(mine[0].rank) + " of " + n + " · " + split(mine[0]) + " · Can reach " + mine[0].max));
   $("st-actions").hidden = !canEdit;
   $("progress").textContent = n + " entries · " + s.bowlsDone + " of " + BOWLS.length + " bowls final · " + s.poDone + " of " + PO.length + " playoff games final";
 }
@@ -1137,7 +1143,7 @@ function drawPerson() {
   if (!o) { closePerson(); return; }
   const p = o.p, n = s.rows.length;
   $("p-name").textContent = o.name;
-  $("p-sum").textContent = (o.tied > 1 ? "Tied for " : "") + ord(o.rank) + " of " + n + " · " + o.total + (o.total === 1 ? " point" : " points") + " · " + o.bw + "–" + o.bl + " on bowls · " + o.po + " playoff · can still reach " + o.max + (p.tb !== null ? " · tiebreaker " + p.tb : "");
+  $("p-sum").textContent = (o.tied > 1 ? "Tied for " : "") + ord(o.rank) + " of " + n + " · " + o.total + (o.total === 1 ? " point" : " points") + " · " + split(o) + " · Can reach " + o.max + (p.tb !== null ? " · tiebreaker " + p.tb : "");
   $("p-follow").textContent = isF(p) ? "Following ★ · Stop" : "Follow";
   $("p-edit").hidden = !canEdit;
   const box = $("p-list");
