@@ -63,16 +63,19 @@ button{cursor:pointer}
 #standings{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
 .st{cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-items:center;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .st .dt,.st .pz{grid-column:1/-1}
-.st .nm{overflow-wrap:anywhere}
+.st>div:nth-child(2){grid-column:1/-1;grid-row:2}
+.st .rk{grid-column:1;grid-row:1;justify-self:start}
+.st .pt{grid-column:3;grid-row:1}
+.st .nm{overflow-wrap:break-word}
 .st.lead{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
-.st .rk{font-size:1.6rem;font-weight:700;color:var(--muted);text-align:center;line-height:1}
-.st.lead .rk{color:var(--accent)}
+.st .rk{font-size:.74rem;font-weight:700;letter-spacing:.03em;color:var(--muted);text-align:center;line-height:1;padding:4px 7px;border-radius:99px;border:1px solid var(--line);background:var(--bg);white-space:nowrap}
+.st.lead .rk{color:var(--bg);background:var(--accent);border-color:var(--accent)}
 .st .nm{font-weight:600;font-size:1.05rem;line-height:1.2}
 .st .dt{color:var(--muted);font-size:.76rem}
 .st .pz{color:var(--gold);font-size:.76rem;font-weight:600}
 .st .pt{text-align:right;line-height:1}
 .st .pt b{font-size:1.8rem;font-weight:700}
-.st .pt span{display:none}
+.st .pt span{font-size:.72rem;font-weight:600;color:var(--muted);margin-left:3px}
 .followbtn{width:100%;min-height:38px;margin:0 0 8px;border-radius:8px;border:1px dashed var(--accent);background:none;color:var(--accent);font-weight:600;font-size:.9rem}
 #me{background:var(--accent);color:var(--bg);border-radius:10px;padding:8px 12px;margin-bottom:8px;font-weight:600}
 .merow{display:grid;grid-template-columns:2.6em 1fr auto;gap:8px;align-items:baseline;padding:2px 0}
@@ -82,7 +85,7 @@ button{cursor:pointer}
 #me small{display:block;font-weight:500;opacity:.9;font-size:.82rem}
 .st.me{border-color:var(--accent);border-width:2px}
 .st.compact{padding:5px 10px}
-.st.compact .rk{font-size:1.3rem}
+.st.compact .rk{font-size:.7rem}
 .st.compact .pt b{font-size:1.6rem}
 #st-actions{display:flex;margin-top:10px}
 #st-actions[hidden]{display:none}
@@ -184,6 +187,7 @@ button{cursor:pointer}
 .ghead .edit{min-height:28px;padding:1px 10px}
 .ghead .kind{margin-right:0}
 .hdl{display:flex;align-items:center;gap:6px;min-width:0}
+.ptag{grid-column:1;white-space:nowrap;display:flex;align-items:center;line-height:1.2}
 .kpts{font-size:.74rem;font-weight:600;color:var(--muted);white-space:nowrap}
 .pend{border:1px dashed var(--muted);border-radius:8px;padding:5px 6px 6px;display:flex;flex-direction:column;gap:4px;min-width:0}
 .pend .cap{font-size:.68rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
@@ -262,9 +266,9 @@ button{cursor:pointer}
 #person .prow{display:flex;gap:8px}
 
 .pick{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;align-items:center;align-content:start;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
-.pick b{font-weight:600}
+.pick b{font-weight:600;grid-column:1}
 .pick small{grid-column:1;color:var(--muted);font-size:.78rem}
-.pick .mk{grid-row:1/3;grid-column:2;font-weight:600;font-size:.9rem;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.pick .mk{grid-row:1/4;grid-column:2;font-weight:600;font-size:.9rem;padding:2px 8px;border-radius:6px;white-space:nowrap}
 .pick .mk.ok{background:var(--good-bg);color:var(--good)}
 .pick .mk.no{background:var(--bad-bg);color:var(--bad)}
 .pick .mk.live{background:var(--bad);color:#fff}
@@ -698,7 +702,7 @@ function renderStandings(s) {
   const any = s.bowlsDone + s.poDone > 0, n = s.rows.length;
   for (const o of s.rows) {
     const li = el("li", "st" + (any && o.rank === 1 ? " lead" : "") + (isF(o.p) ? " me" : "") + (n > BIG ? " compact" : ""));
-    li.append(el("div", "rk num", String(o.rank)));
+    li.append(el("div", "rk", (o.tied > 1 ? "T-" : "") + ord(o.rank))); // a place reads as a place: "1st", "T-6th"
     const mid = el("div"), below = [];
     mid.append(el("div", "nm", (isF(o.p) ? "★ " : "") + o.name));
     const dt = el("div", "dt");
@@ -707,11 +711,11 @@ function renderStandings(s) {
     if (any) {
       const money = [];
       for (let k = o.rank - 1; k < o.rank - 1 + o.tied; k++) { const v = prizeAt(k, n); if (v) money.push("$" + v); }
-      if (money.length) below.push(el("div", "pz", (o.tied > 1 ? "Tied " + ord(o.rank) : o.rank === n && n > 3 ? "Last" : ord(o.rank)) + " · " + money.join(" / ")));
+      if (money.length) below.push(el("div", "pz", (o.tied > 1 ? "Tied for " : o.rank === n && n > 3 ? "Last place: " : "Prize: ") + money.join(" / ")));
     }
     li.append(mid);
     const pt = el("div", "pt num");
-    pt.append(el("b", null, String(o.total)), el("span", null, o.total === 1 ? "point" : "points"));
+    pt.append(el("b", null, String(o.total)), el("span", null, o.total === 1 ? "pt" : "pts"));
     li.append(pt, ...below);
     li.tabIndex = 0;
     li.setAttribute("role", "button");
@@ -725,7 +729,7 @@ function renderStandings(s) {
   me.replaceChildren();
   for (const o of mine) {
     const row = el("div", "merow");
-    row.append(el("span", "num", (o.tied > 1 ? "T" : "") + o.rank), el("b", null, o.name), el("span", "num", o.total + (o.total === 1 ? " pt" : " pts")));
+    row.append(el("span", "num", (o.tied > 1 ? "T-" : "") + ord(o.rank)), el("b", null, o.name), el("span", "num", o.total + (o.total === 1 ? " pt" : " pts")));
     me.append(row);
   }
   if (mine.length === 1) me.append(el("small", null, ord(mine[0].rank) + " of " + n + " · " + split(mine[0]) + " · Can reach " + mine[0].max));
@@ -1046,7 +1050,8 @@ function drawTeam() {
       rows.push([p, parts.join(" · "), (won ? "✓ +" + won : "") + (won && alive ? " · " : "") + (alive ? alive + " riding" : "") || "0", alive ? "" : won ? "ok" : "out"]);
     }
   }
-  $("t-sub").textContent = sub;
+  const ts = $("t-sub");
+  ts.replaceChildren(el("span", "kind" + (bx < 0 ? " po" : ""), bx < 0 ? "Playoff" : "Bowl"), document.createTextNode(sub));
   body.append(el("p", "rd", "Who has " + team));
   const st = el("div", "tstake");
   if (!rows.length) st.append(el("p", "tnote", "Nobody picked " + team + "."));
@@ -1164,11 +1169,15 @@ function drawPerson() {
     } else {
       const pick = p.po[x.k];
       main = pick || "No pick";
-      sub = "Playoff · " + poName(g) + " · " + g.pts + " pts";
+      sub = poName(g);
       if (r) { const hit = pick === r.w; mk = hit ? "✓ +" + g.pts : "✗"; cls = hit ? "ok" : "no"; sub += " · " + r.w + " won" + (r.ws != null ? " " + r.ws + "–" + r.ls : ""); }
       else if (pick && s.dead.has(pick)) { mk = "Out"; cls = "out"; }
       else if (lv) { mk = "Live"; cls = "live"; }
     }
+    // same badge as the game tiles, so a playoff pick reads as one at a glance
+    const tag = el("div", "ptag");
+    tag.append(el("span", "kind" + (x.po ? " po" : ""), x.po ? "Playoff" : "Bowl"), el("span", "kpts", x.po ? g.pts + " pts" : "1 pt"));
+    row.append(tag);
     const bEl = el("b", null, main);
     if (sp) bEl.append(" ", el("span", spCls, sp));
     row.append(bEl);
