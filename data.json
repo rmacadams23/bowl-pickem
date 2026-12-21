@@ -134,8 +134,440 @@
     "Georgia"
    ],
    "tb": 48
+  },
+  "perin": {
+   "name": "Erin",
+   "bowl": "101010101101011110111011101101000011",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Notre Dame",
+    "Georgia"
+   ],
+   "tb": 49
+  },
+  "pmaeve": {
+   "name": "Maeve",
+   "bowl": "010010100100010000111111001011101111",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Boise State",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Georgia",
+    "Utah",
+    "Utah"
+   ],
+   "tb": 47
+  },
+  "pmara": {
+   "name": "Mara",
+   "bowl": "010110110110011100011011101001011111",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Miami",
+    "Notre Dame",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Miami",
+    "Georgia"
+   ],
+   "tb": 52
+  },
+  "pzuri": {
+   "name": "Zuri",
+   "bowl": "000110110111010010011111101111010111",
+   "po": [
+    "Indiana",
+    "Iowa",
+    "Texas",
+    "Texas Tech",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Notre Dame",
+    "Notre Dame"
+   ],
+   "tb": 41
+  },
+  "pdrew": {
+   "name": "Drew",
+   "bowl": "110110100010100110010111001010001101",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Boise State",
+    "Texas Tech",
+    "Utah",
+    "Tennessee",
+    "Georgia",
+    "Wake Forest",
+    "Wake Forest",
+    "Tennessee",
+    "Wake Forest"
+   ],
+   "tb": 48
+  },
+  "phannah": {
+   "name": "Hannah",
+   "bowl": "000110000100110101000001100101001011",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Boise State",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Indiana",
+    "Wake Forest",
+    "Wake Forest",
+    "Notre Dame",
+    "Notre Dame"
+   ],
+   "tb": 42
+  },
+  "praym": {
+   "name": "Raym",
+   "bowl": "001100010100110101000100110001100110",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Boise State",
+    "Texas Tech",
+    "Texas Tech",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Wake Forest",
+    "Texas Tech",
+    "Wake Forest"
+   ],
+   "tb": 61
+  },
+  "pzaknafein": {
+   "name": "Zaknafein",
+   "bowl": "010100111110001101110111000111011001",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Notre Dame",
+    "Notre Dame"
+   ],
+   "tb": 57
+  },
+  "pchristine": {
+   "name": "Christine",
+   "bowl": "100011011000110111101000100111101100",
+   "po": [
+    "BYU",
+    "Iowa",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Utah",
+    "Utah"
+   ],
+   "tb": 51
+  },
+  "pphil": {
+   "name": "Phil",
+   "bowl": "010100101110101001010111101011001011",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Miami",
+    "Tennessee",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Miami",
+    "Georgia"
+   ],
+   "tb": 54
+  },
+  "plyla": {
+   "name": "Lyla",
+   "bowl": "111101110110111100110111111111111011",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Texas",
+    "Texas Tech",
+    "Texas Tech",
+    "Iowa",
+    "Indiana",
+    "Wake Forest",
+    "Indiana",
+    "Texas Tech",
+    "Texas Tech"
+   ],
+   "tb": 21
+  },
+  "pcappy": {
+   "name": "Cappy",
+   "bowl": "010110100110011101000001011111110101",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Boise State",
+    "Texas Tech",
+    "Texas Tech",
+    "Iowa",
+    "Indiana",
+    "Boise State",
+    "Indiana",
+    "Iowa",
+    "Iowa"
+   ],
+   "tb": 59
+  },
+  "pjanell": {
+   "name": "Janell",
+   "bowl": "001110010010010101001011001111001111",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Wake Forest",
+    "Notre Dame",
+    "Notre Dame"
+   ],
+   "tb": 38
+  },
+  "pweaz": {
+   "name": "Weaz",
+   "bowl": "110000100001001011010011111011001011",
+   "po": [
+    "Indiana",
+    "Iowa",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Georgia",
+    "Notre Dame",
+    "Notre Dame"
+   ],
+   "tb": 47
+  },
+  "pbrittany": {
+   "name": "Brittany",
+   "bowl": "100010110110110010110110011011011111",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Texas",
+    "Texas Tech",
+    "Utah",
+    "Tennessee",
+    "Georgia",
+    "Wake Forest",
+    "Georgia",
+    "Tennessee",
+    "Tennessee"
+   ],
+   "tb": 48
+  },
+  "pholden": {
+   "name": "Holden",
+   "bowl": "101001001000001101010000100001001001",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Texas Tech",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Wake Forest",
+    "Texas Tech",
+    "Texas Tech"
+   ],
+   "tb": null
+  },
+  "ppat": {
+   "name": "Pat",
+   "bowl": "001110011110100111000111001111101001",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Notre Dame",
+    "Georgia"
+   ],
+   "tb": 54
+  },
+  "ploretta": {
+   "name": "Loretta",
+   "bowl": "100101011010100101011010110110010010",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Texas",
+    "Texas Tech",
+    "Utah",
+    "Tennessee",
+    "BYU",
+    "Wake Forest",
+    "BYU",
+    "Tennessee",
+    "BYU"
+   ],
+   "tb": 46
+  },
+  "pjuniper": {
+   "name": "Juniper",
+   "bowl": "100100011111010100111000001010100101",
+   "po": [
+    "Indiana",
+    "Iowa",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Georgia",
+    "Notre Dame",
+    "Georgia"
+   ],
+   "tb": 55
+  },
+  "pnate": {
+   "name": "Nate",
+   "bowl": "010111100010100010000111000101111011",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Texas",
+    "Texas Tech",
+    "Utah",
+    "Tennessee",
+    "Georgia",
+    "Texas",
+    "Georgia",
+    "Tennessee",
+    "Georgia"
+   ],
+   "tb": 56
+  },
+  "pscott": {
+   "name": "Scott",
+   "bowl": "110000011000100110011100011010101110",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Texas",
+    "Texas Tech",
+    "Utah",
+    "Tennessee",
+    "Georgia",
+    "Texas",
+    "Texas",
+    "Tennessee",
+    "Tennessee"
+   ],
+   "tb": 50
+  },
+  "ppatti": {
+   "name": "Patti",
+   "bowl": "------------------------------------",
+   "po": [
+    "BYU",
+    "Iowa",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Iowa",
+    "BYU",
+    "Wake Forest",
+    "Wake Forest",
+    "Iowa",
+    "Iowa"
+   ],
+   "tb": 41
+  },
+  "plpattymacshe": {
+   "name": "L (Patty Mac sheet)",
+   "bowl": "111111110010110111010011110000010110",
+   "po": [
+    "Indiana",
+    "Tennessee",
+    "Texas",
+    "Texas Tech",
+    "Texas Tech",
+    "Tennessee",
+    "Georgia",
+    "Texas",
+    "Texas",
+    "Tennessee",
+    "Texas"
+   ],
+   "tb": 38
+  },
+  "pmpattymacshe": {
+   "name": "M (Patty Mac sheet)",
+   "bowl": "101110101010110000011011001111111001",
+   "po": [
+    "BYU",
+    "Tennessee",
+    "Texas",
+    "Miami",
+    "Utah",
+    "Notre Dame",
+    "Georgia",
+    "Wake Forest",
+    "Georgia",
+    "Notre Dame",
+    "Georgia"
+   ],
+   "tb": null
   }
  },
  "removed": [],
- "updated": "2026-12-20T02:40:32.627Z"
+ "updated": "2026-12-21T21:43:25Z"
 }
